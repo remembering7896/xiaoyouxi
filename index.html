@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NBA 联盟模式 · 2K27 数据</title>
+<title>NBA 联盟模式 · 数据</title>
 <link rel="stylesheet" href="style.css?v=20261128-rz14">
 <link rel="stylesheet" href="front-office/office-league.css?v=20261129-fa3">
 <style>
@@ -743,6 +743,8 @@
   .rowline{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid #171f2b;font-size:12px}
   .rowline:last-child{border-bottom:none}
   .rowline .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rowline .rowlink{background:none;border:0;padding:0;margin:0;font:inherit;color:#dfe8f5;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:#3d5a63;text-underline-offset:3px}
+  .rowline .rowlink:hover{color:#fff}
   .rowline .v{font-variant-numeric:tabular-nums;font-weight:700}
 
   /* 时代 / CBA / 选秀 / 自由市场 */
@@ -1403,6 +1405,7 @@
     #coachBody table.rotation-table th,#coachBody table.rotation-table td{padding:4px 2px;font-size:9.5px}
     #coachBody table.rotation-table .step{gap:2px}
     #coachBody table.rotation-table .step button{width:20px;height:20px}
+    #coachBody table.rotation-table .step button:disabled{opacity:.3;cursor:not-allowed}
     #coachBody table.rotation-table .step b{width:24px;font-size:10px}
   }
   @media (max-width:380px){
@@ -1644,6 +1647,187 @@
     .fo27-rz-editbtn.ad-use::before{font-size:6.5px;padding-right:4px}
     .fo27-rz-editbtn.ad-use span{font-size:6px;letter-spacing:0}
   }
+  /* 交易页手机竖屏适配 */
+  @media (max-width:720px){
+    #multiPane .trade-grid{grid-template-columns:1fr !important;gap:10px}
+    #multiPane .card-h{flex-wrap:wrap;gap:5px}
+    #multiPane select.sel{max-width:180px}
+    #multiPane .trow{gap:6px;padding:7px 9px;font-size:11.5px}
+    #multiPane .trow .nm{max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    #multiPane .trade-foot{flex-wrap:wrap;gap:6px}
+    #multiPane .trade-foot .btn{flex:1 1 44%;min-height:40px}
+    #multiPane .trade-h{flex-wrap:wrap;gap:4px}
+    #multiPane input[type="checkbox"]{width:16px;height:16px;flex:0 0 auto}
+    #multiPane .rowline{flex-wrap:wrap}
+    .trade-tip-sheet{max-width:96vw;max-height:92vh}
+    .ai-tip-grid{grid-template-columns:1fr 1fr !important;gap:6px}
+  }
+  /* ===================== 竖屏手机 UI（测试版） =====================
+     设计要点：顶部只读状态条 / 中部滚动 / 底部 5 Tab + 通栏主按钮；
+     去线框（无描边 + 背景微差 + 投影）、48dp 点击区、8dp 间距、
+     数字大号高亮、按下缩放反馈、左利手镜像、危险操作可撤销。 */
+  body.mu-mobile{--mu-bg:#0a0f17;--mu-card:#151d2a;--mu-card2:#111823;--mu-mute:#7d8b9f;--mu-text:#e9eef7}
+  body.mu-mobile .nav{display:none!important}
+  body.mu-mobile .wrap{max-width:430px;margin:0 auto;padding:0 0 calc(178px + env(safe-area-inset-bottom))}
+  body.mu-mobile .view{padding-top:10px}
+  body.mu-mobile.mu-frame .wrap{box-shadow:0 0 0 1px rgba(255,255,255,.05),0 40px 90px rgba(0,0,0,.6);border-radius:26px;overflow:hidden}
+  /* 顶部只读条 */
+  body.mu-mobile .topbar{position:sticky;top:0;z-index:46;padding:8px 12px;gap:7px;border-bottom:none;
+    background:linear-gradient(180deg,rgba(9,13,20,.97),rgba(9,13,20,.88));backdrop-filter:blur(18px);
+    box-shadow:0 12px 32px rgba(0,0,0,.5)}
+  body.mu-mobile .topbar .brand b{font-size:14px;letter-spacing:.4px}
+  body.mu-mobile .topbar .brand span{display:none}
+  body.mu-mobile .topbar .bgm-player{display:flex;flex:0 0 auto;min-width:0;gap:2px;padding:2px 4px;border:none;background:rgba(255,255,255,.06);border-radius:999px;grid-column:auto;justify-self:auto}
+  body.mu-mobile .topbar .bgm-player .bgm-label,
+  body.mu-mobile .topbar .bgm-player .bgm-name{display:none}
+  body.mu-mobile .topbar .bgm-player .bgm-btn{width:24px;height:24px}
+  body.mu-mobile .topbar .bgm-player .bgm-main{width:26px;height:26px}
+  body.mu-mobile .topbar .tbtn{min-height:34px;padding:0 11px;font-size:11px;border-radius:10px;border:none;background:rgba(255,255,255,.07)}
+  body.mu-mobile .topbar .pill{font-size:10.5px;padding:5px 9px;border:none;background:rgba(255,255,255,.05)}
+  /* 只读数字卡：资金 / 薪资 / 帽位 */
+  .mu-status{display:none}
+  body.mu-mobile .mu-status{display:grid;grid-template-columns:1.2fr 1.2fr .8fr;gap:8px;padding:8px 12px 2px;position:sticky;top:52px;z-index:45;
+    background:linear-gradient(180deg,rgba(9,13,20,.97),rgba(9,13,20,.72) 70%,transparent)}
+  body.mu-mobile .mu-status>div{background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.015));border:none;border-radius:14px;
+    padding:8px 10px 9px;box-shadow:0 8px 20px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.05)}
+  body.mu-mobile .mu-status span{display:block;font-size:10px;color:var(--mu-mute);letter-spacing:.5px}
+  body.mu-mobile .mu-status b{display:block;margin-top:2px;font-size:19px;line-height:1.1;color:#fff;
+    font-variant-numeric:tabular-nums;text-shadow:0 0 18px rgba(126,226,168,.25)}
+  body.mu-mobile .mu-status b.good{color:#7ee2a8}
+  body.mu-mobile .mu-status b.bad{color:#ff8b7b}
+  body.mu-mobile .mu-status>div:nth-child(3) b{font-size:15px;letter-spacing:0}
+  /* 去线框：卡片 / 面板 / 按钮 */
+  body.mu-mobile .card,body.mu-mobile .panel{border:none!important;border-radius:18px;
+    background:linear-gradient(180deg,var(--mu-card),var(--mu-card2));
+    box-shadow:0 12px 28px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.045)}
+  body.mu-mobile .card-h{border-bottom:none;padding:13px 14px 6px;background:transparent}
+  body.mu-mobile .card-h b{font-size:13.5px}
+  body.mu-mobile .btn,body.mu-mobile .chip{border:none!important;border-radius:13px;min-height:48px;padding:0 16px;
+    background:linear-gradient(180deg,#26324a,#1c2435);box-shadow:0 8px 18px rgba(0,0,0,.32);font-weight:600;color:#eaf1fb!important}
+  body.mu-mobile .btn.ghost{background:rgba(255,255,255,.06);color:#cfd9e8;box-shadow:none}
+  body.mu-mobile .btn.sm,body.mu-mobile .chip{min-height:40px;padding:0 13px}
+  body.mu-mobile .btnrow{gap:8px;padding:10px 12px 12px}
+  body.mu-mobile .btnrow .btn{flex:1 1 46%}
+  body.mu-mobile select.sel,body.mu-mobile input.sel{border:none;background:#1a2331;border-radius:12px;min-height:44px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+  body.mu-mobile .rowline{border-bottom:none;padding:11px 2px;gap:8px}
+  body.mu-mobile .rowline+.rowline{position:relative}
+  body.mu-mobile .rowline+.rowline:before{content:"";position:absolute;left:2px;right:2px;top:0;height:1px;background:rgba(255,255,255,.05)}
+  body.mu-mobile table.st2{border-collapse:separate;border-spacing:0}
+  body.mu-mobile table.st2 th{background:transparent;border:none;color:var(--mu-mute);font-size:10.5px}
+  body.mu-mobile table.st2 td{border:none;border-top:1px solid rgba(255,255,255,.05)}
+  /* 数字大号高亮 */
+  body.mu-mobile .nextbox{border:none;border-radius:18px;background:linear-gradient(135deg,rgba(255,255,255,.05),rgba(255,255,255,.015));
+    box-shadow:0 12px 28px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.03)}
+  body.mu-mobile .nextbox .rec{font-size:12px}
+  body.mu-mobile .nextbox .rec b,body.mu-mobile .nextbox b{font-variant-numeric:tabular-nums}
+  body.mu-mobile .mt b{font-size:17px}
+  body.mu-mobile .kpi b,body.mu-mobile .kpis b,body.mu-mobile .stat b{font-size:22px!important;font-variant-numeric:tabular-nums;
+    letter-spacing:-.2px;text-shadow:0 0 20px rgba(255,255,255,.12)}
+  /* 按下反馈 */
+  body.mu-mobile button,body.mu-mobile .chip{transition:transform .09s ease,filter .12s ease,background .15s ease;touch-action:manipulation}
+  body.mu-mobile button:active,body.mu-mobile .chip:active{transform:scale(.965);filter:brightness(1.14)}
+  body.mu-mobile button:disabled{opacity:.42;filter:none;transform:none}
+  /* 底部 5 Tab */
+  .mu-tabbar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:72;max-width:430px;margin:0 auto;
+    grid-template-columns:repeat(5,1fr);gap:4px;padding:7px 8px calc(7px + env(safe-area-inset-bottom));
+    background:rgba(8,12,19,.94);backdrop-filter:blur(20px);box-shadow:0 -14px 36px rgba(0,0,0,.55);
+    border-top-left-radius:20px;border-top-right-radius:20px}
+  body.mu-mobile.mu-live .mu-tabbar{display:grid}
+  .mu-tabbar button{height:56px;border:none;background:transparent;color:#8b9bb2;font-size:10.5px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:15px;padding:0}
+  .mu-tabbar button .ico{font-size:19px;line-height:1;opacity:.92}
+  .mu-tabbar button.on{color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.03));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 6px 16px rgba(0,0,0,.3)}
+  .mu-tabbar button.on .ico{filter:drop-shadow(0 0 8px var(--team,#e03a3e))}
+  /* 底部高频操作栏：位于底部 Tab 上方，主按钮落在右手右下舒适区 */
+  .mu-actionbar{display:none;position:fixed;left:12px;right:12px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:71;
+    max-width:406px;margin:0 auto;gap:8px;align-items:stretch}
+  body.mu-mobile.mu-live .mu-actionbar.show{display:flex}
+  .mu-ab-side{flex:0 0 auto;display:flex;gap:8px}
+  .mu-ab-sub{min-height:48px;padding:0 14px;border:1px solid rgba(255,255,255,.07);border-radius:14px;background:rgba(255,255,255,.07);
+    color:#cfd9e8;font-size:13px;font-weight:600;letter-spacing:.2px;display:inline-flex;align-items:center;justify-content:center}
+  .mu-ab-main{flex:1 1 auto;min-height:56px;border:none;border-radius:16px;font-size:16px;font-weight:800;letter-spacing:.3px;
+    color:#fff;background:linear-gradient(135deg,var(--team,#e03a3e),color-mix(in srgb,var(--team-2,#1d428a) 72%,#000 28%));
+    box-shadow:0 16px 34px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.18)}
+  /* 左利手：整体镜像，主按钮靠左 */
+  body.mu-lefty .mu-tabbar{direction:rtl}
+  body.mu-lefty .mu-tabbar button{direction:ltr}
+  body.mu-lefty .mu-actionbar{direction:rtl}
+  body.mu-lefty .mu-actionbar button{direction:ltr}
+  /* 更多抽屉 */
+  .mu-sheet{display:none;position:fixed;inset:0;z-index:95}
+  .mu-sheet.show{display:block}
+  .mu-sheet .mask{position:absolute;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(3px)}
+  .mu-sheet .body{position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:430px;max-height:88vh;overflow-y:auto;
+    border-radius:24px 24px 0 0;background:linear-gradient(180deg,#131b27,#0d141e);
+    padding:10px 14px calc(26px + env(safe-area-inset-bottom));box-shadow:0 -24px 60px rgba(0,0,0,.6);animation:muUp .24s ease}
+  @keyframes muUp{from{transform:translate(-50%,26px)}to{transform:translate(-50%,0)}}
+  .mu-sheet .grab{width:44px;height:5px;border-radius:3px;background:#2b3548;margin:4px auto 12px}
+  .mu-sheet-head{display:flex;align-items:baseline;gap:8px;padding:0 2px 12px}
+  .mu-sheet-head b{font-size:16px}
+  .mu-sheet-head span{font-size:11px;color:#7d8b9f}
+  .mu-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .mu-grid button{height:66px;border:none;border-radius:15px;background:linear-gradient(180deg,#1b2434,#151d2a);color:#dfe8f5;
+    font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+    box-shadow:0 8px 18px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.04)}
+  .mu-grid button .ico{font-size:17px;opacity:.9}
+  .mu-grid button:last-child:nth-child(3n+1){grid-column:span 3;flex-direction:row;gap:8px;height:48px}
+  .mu-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .mu-opts button{height:48px;border:none;border-radius:13px;background:rgba(255,255,255,.06);color:#cfd9e8;font-size:12px}
+  /* 危险操作可撤销 */
+  .mu-undo{display:none;position:fixed;left:12px;right:12px;bottom:calc(140px + env(safe-area-inset-bottom));z-index:76;max-width:406px;margin:0 auto;
+    align-items:center;gap:10px;padding:11px 12px;border-radius:14px;background:rgba(20,28,40,.96);backdrop-filter:blur(10px);
+    box-shadow:0 14px 34px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.05);font-size:12px;color:#dfe8f5}
+  .mu-undo.show{display:flex}
+  .mu-undo span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mu-undo button{min-height:34px;padding:0 14px;border:none;border-radius:10px;background:var(--team,#e03a3e);color:#fff;font-size:12px;font-weight:700}
+  /* 顶栏收紧为一行只读 */
+  body.mu-mobile .topbar{display:flex!important;flex-wrap:nowrap;align-items:center;padding:9px 12px;gap:8px;min-height:50px}
+  body.mu-mobile .topbar .topbar-mark{display:none}
+  body.mu-mobile .topbar .brand{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap}
+  body.mu-mobile .topbar .brand b{font-size:14px}
+  body.mu-mobile .topbar #teamTag{display:none}
+  body.mu-mobile .topbar .grow{display:none}
+  body.mu-mobile .topbar .pill{flex:0 0 auto;max-width:132px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  body.mu-mobile .topbar #btnSave,body.mu-mobile .topbar #btnQuit{display:none!important}
+  body.mu-mobile .mu-status{top:50px}
+  /* 行政办公室：9 个分区改成 3×3 全展示网格，第一眼看到全部，不依赖横滑 */
+  body.mu-mobile .fo27-side{display:block!important;position:static!important;width:auto!important;padding:4px 12px 2px!important;
+    background:transparent!important;border:none!important;box-shadow:none!important}
+  body.mu-mobile .fo27-club,body.mu-mobile .fo27-side-label,body.mu-mobile .fo27-side-stats,body.mu-mobile .fo27-log{display:none!important}
+  body.mu-mobile .fo27-menu{display:grid!important;grid-template-columns:repeat(3,1fr);gap:8px!important;
+    padding:2px 0 10px!important;margin:0!important;border:none!important;background:transparent!important;overflow:visible!important}
+  body.mu-mobile .fo27-menu button{width:100%!important;min-height:46px!important;padding:0 6px!important;gap:0!important;overflow:hidden!important;
+    border:none!important;border-radius:13px!important;color:#dbe5f3!important;
+    background:linear-gradient(180deg,#26324a,#1a2333)!important;
+    box-shadow:0 6px 14px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.09)!important;
+    display:flex!important;align-items:center!important;justify-content:center!important}
+  body.mu-mobile .fo27-menu button.on{color:#fff!important;
+    background:linear-gradient(180deg,var(--team,#e03a3e),color-mix(in srgb,var(--team,#e03a3e) 72%,#000 28%))!important;
+    box-shadow:0 10px 24px rgba(0,0,0,.5),0 0 18px color-mix(in srgb,var(--team,#e03a3e) 45%,transparent),inset 0 1px 0 rgba(255,255,255,.3)!important}
+  body.mu-mobile .fo27-menu-label{flex:0 0 auto!important;font-size:11.5px!important;font-weight:700!important;letter-spacing:.2px;
+    text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  body.mu-mobile .fo27-menu button.on .fo27-menu-label{color:#fff!important}
+  body.mu-mobile .fo27-menu-idx,body.mu-mobile .fo27-menu-hint{display:none!important}
+  body.mu-mobile .fo27-side{position:relative}
+  body.mu-mobile .fo27-side::after{content:none!important}
+  /* office 内的小按钮统一成有厚度的实体键 */
+  body.mu-mobile .fo27-btn{min-height:44px!important;padding:0 15px!important;border:none!important;border-radius:12px!important;
+    background:linear-gradient(180deg,#27324a,#1d2537)!important;color:#e8eefb!important;font-size:12.5px!important;font-weight:700!important;
+    box-shadow:0 6px 14px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.07)!important}
+  body.mu-mobile .fo27-btn.primary{background:linear-gradient(135deg,var(--team,#e03a3e),color-mix(in srgb,var(--team-2,#1d428a) 70%,#000 30%))!important;color:#fff!important}
+  body.mu-mobile .fo27-btn.force{background:linear-gradient(180deg,#7f2b2b,#5a1d1d)!important;color:#ffe3e0!important}
+  body.mu-mobile .fo27-main{padding:0!important}
+  body.mu-mobile .fo27-top{padding:0 12px 8px!important}
+  body.mu-mobile .fo27-page{padding:0 12px!important}
+  body.mu-mobile .fo27-page .fo27-card,body.mu-mobile .fo27-page .fo27-sec{border:none!important}
+  /* 数据表：允许横向滚动，不再挤成两行 */
+  body.mu-mobile .fo27-table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  body.mu-mobile .fo27-page table{font-size:11.5px}
+  body.mu-mobile .fo27-page table td,body.mu-mobile .fo27-page table th{padding:7px 6px;white-space:nowrap}
+  body.mu-mobile #multiPane{overflow-x:auto}
+  /* 更多抽屉里的系统操作 */
+  .mu-grid button.wide{grid-column:span 3;flex-direction:row;gap:8px;height:48px;font-size:13px}
 </style>
 </head>
 <body>
@@ -1652,7 +1836,7 @@
   <div class="start-veil"></div>
   <div class="start-shell">
     <header class="start-head">
-      <div class="start-mark"><i></i> NBA 2K27 <span>/ MYNBA</span></div>
+      <div class="start-mark"><i></i> NBA <span>/ MYNBA</span></div>
       <div class="start-head-right">
         <div class="start-season">26<span>/</span>27 <small>SEASON</small></div>
         <div class="bgm-player start-bgm" id="startBgmPlayer" aria-label="背景音乐播放器">
@@ -1711,12 +1895,12 @@
     </div>
   </div>
 </section>
-<audio id="bgmAudio" preload="auto" loop></audio>
+<audio id="bgmAudio" preload="auto"></audio>
 <audio id="uiClickAudio" preload="auto" src="assets/audio/ui-click.wav"></audio>
 <div class="wrap">
   <div class="topbar">
     <img class="topbar-mark" id="topbarMark" alt="" aria-hidden="true" onerror="this.style.display='none'">
-    <div class="brand"><b>MyNBA</b><span>NBA 2K27 数据 · 多时代 · 82 场</span></div>
+    <div class="brand"><b>MyNBA</b><span>NBA 数据 · 多时代 · 82 场 <em style="font-style:normal;color:#7ee2a8;font-size:11px">v2026.11.30-mobile13</em></span></div>
     <div class="grow"></div>
     <span class="pill" id="seasonTag">2026-27 赛季</span>
     <span class="pill" id="teamTag">—</span>
@@ -1737,6 +1921,13 @@
     <button class="tbtn" id="btnQuit">主菜单</button>
   </div>
 
+  <!-- 竖屏只读状态条：资金 / 薪资 / 帽位（数字大号高亮） -->
+  <div class="mu-status" id="muStatus" aria-live="polite">
+    <div><span>可用资金</span><b id="muMoney">—</b></div>
+    <div><span>薪资总额</span><b id="muPayroll">—</b></div>
+    <div><span>帽位</span><b id="muCap">—</b></div>
+  </div>
+
   <nav class="nav hidden" id="nav">
     <button data-v="vHub" class="on">首页</button>
     <button data-v="vCalendar">日历</button>
@@ -1744,7 +1935,6 @@
     <button data-v="vScout">球员考察</button>
     <button data-v="vTrain">训练</button>
     <button data-v="vOffice">行政办公室</button>
-    <button data-v="vTrade">交易</button>
     <button data-v="vDraft">选秀</button>
     <button data-v="vFA">自由市场</button>
     <button data-v="vStats">数据与排名</button>
@@ -1830,10 +2020,42 @@
   <section id="vStats" class="view hidden"><div id="statsBody"></div></section>
   <section id="vNews" class="view hidden"><div id="newsBody"></div></section>
   <section id="vCalendar" class="view hidden"><div id="calendarBody"></div></section>
-  <section id="vTrade" class="view hidden"><div id="tradeBody"></div></section>
   <section id="vDraft" class="view hidden"><div id="draftBody"></div></section>
   <section id="vFA" class="view hidden"><div id="faBody"></div></section>
   <section id="vHistory" class="view hidden"><div id="historyBody"></div></section>
+
+  <!-- 竖屏：底部 5 Tab + 通栏主按钮 + 撤销条 + 更多抽屉 -->
+  <nav class="mu-tabbar" id="muTabbar" aria-label="手机主导航">
+    <button type="button" data-mu="vHub"><span class="ico">⌂</span>首页</button>
+    <button type="button" data-mu="vCalendar"><span class="ico">▦</span>赛程</button>
+    <button type="button" data-mu="office:roster"><span class="ico">◉</span>球队</button>
+    <button type="button" data-mu="office:trade"><span class="ico">⇄</span>交易</button>
+    <button type="button" data-mu="more"><span class="ico">⋯</span>更多</button>
+  </nav>
+  <div class="mu-actionbar" id="muActionbar">
+    <div class="mu-ab-side">
+      <button type="button" class="mu-ab-sub" id="muAbWatch">虚拟播报</button>
+      <button type="button" class="mu-ab-sub" id="muAbSim">模拟本场</button>
+    </div>
+    <button type="button" class="mu-ab-main" id="muAbMain">进入季后赛</button>
+  </div>
+  <div class="mu-undo" id="muUndo"><span id="muUndoText"></span><button type="button" id="muUndoBtn">撤销</button></div>
+  <div class="mu-sheet" id="muMore" aria-hidden="true">
+    <div class="mask" data-mu-close></div>
+    <div class="body" role="dialog" aria-modal="true" aria-label="更多模块与设置">
+      <div class="grab"></div>
+      <div class="mu-sheet-head"><b>更多</b><span>全部模块 · 显示设置</span></div>
+      <div class="mu-grid" id="muMoreGrid"></div>
+      <div class="mu-grid" style="margin-top:10px">
+        <button type="button" class="wide" id="muSave"><span class="ico">⤓</span>保存进度</button>
+        <button type="button" class="wide" id="muQuit"><span class="ico">⏻</span>返回主菜单</button>
+      </div>
+      <div class="mu-opts">
+        <button type="button" id="muLefty">左利手布局：关</button>
+        <button type="button" id="muStyle">新版竖屏 UI：开</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- 虚拟现场播报 -->
@@ -2010,6 +2232,32 @@
   </div>
 </div>
 
+<div class="save-panel hidden" id="aiOfferPanel">
+  <div class="save-sheet trade-tip-sheet" role="dialog" aria-modal="true" aria-labelledby="aiOfferTitle">
+    <header class="save-head">
+      <div>
+        <b id="aiOfferTitle">AI 交易申请</b>
+        <span>对方发来的报价 · 谈判窗口</span>
+      </div>
+      <button class="save-close" id="aiOfferClose" type="button" aria-label="关闭">×</button>
+    </header>
+    <div class="save-list" id="aiOfferBody"></div>
+  </div>
+</div>
+
+<div class="save-panel hidden" id="deadlinePanel">
+  <div class="save-sheet trade-tip-sheet" role="dialog" aria-modal="true" aria-labelledby="deadlineTitle">
+    <header class="save-head">
+      <div>
+        <b id="deadlineTitle">交易截止日</b>
+        <span>本赛季交易窗口即将关闭</span>
+      </div>
+      <button class="save-close" id="deadlineClose" type="button" aria-label="关闭">×</button>
+    </header>
+    <div class="save-list" id="deadlineBody"></div>
+  </div>
+</div>
+
 <!-- 自由球员谈判窗口 -->
 <div class="save-panel hidden" id="faNegotiatePanel">
   <div class="save-sheet fa-nego-sheet" role="dialog" aria-modal="true" aria-labelledby="faNegoTitle">
@@ -2022,6 +2270,20 @@
     </header>
     <div class="save-list fa-nego-body" id="faNegoBody"></div>
     <div class="fa-nego-foot" id="faNegoFoot"></div>
+  </div>
+</div>
+
+<!-- 球员详情弹窗（报价 / 交易等场景点击球员查看） -->
+<div class="save-panel hidden" id="playerDetailPanel">
+  <div class="save-sheet trade-tip-sheet" role="dialog" aria-modal="true" aria-labelledby="playerDetailTitle">
+    <header class="save-head">
+      <div>
+        <b id="playerDetailTitle">球员详情</b>
+        <span id="playerDetailSub"></span>
+      </div>
+      <button class="save-close" id="playerDetailClose" type="button" aria-label="关闭">×</button>
+    </header>
+    <div class="save-list" id="playerDetailBody"></div>
   </div>
 </div>
 
@@ -2051,19 +2313,20 @@
 <script src="player-potential.js?v=20261129-retire1"></script>
 <script src="roster_2k27.js"></script>
 <script src="draft-classes.js"></script>
-<script src="front-office/era-rosters.js?v=20261128-era7"></script>
+<script src="data/salary-data.js?v=20261130-sal2"></script>
+<script src="front-office/era-rosters.js?v=20261130-txt1"></script>
 <script src="front-office/player-ages.js?v=20261128-ages2"></script>
 <script src="badges.js?v=20261129-bc3d2"></script>
   <script src="ad-gate.js?v=20261129-ads1"></script>
-<script src="engine.js?v=20261129-retire1"></script>
+<script src="engine.js?v=20261130-rot1"></script>
 <script src="lz-string.min.js?v=20261129-save1"></script>
-<script src="league.js?v=20261129-ovr1"></script>
+<script src="league.js?v=20261130-txt1"></script>
 <script src="bc3d.js?v=20261129-bc3d2"></script>
-<script src="front-office/office-model.js?v=20261129-retire1"></script>
-<script src="front-office/office-league-bridge.js?v=20261129-fa3"></script>
+<script src="front-office/office-model.js?v=20261130-sal3"></script>
+<script src="front-office/office-league-bridge.js?v=20261130-sal3"></script>
 <script src="front-office/player-photos.js?v=20261128-rz14"></script>
 <script src="front-office/era-player-photos.js?v=20261128-rz14"></script>
-<script src="front-office/office-league-ui.js?v=20261129-ovr1"></script>
+<script src="front-office/office-league-ui.js?v=20261130-txt1"></script>
 <script>
 (function(){
   const D = window.GAME_DATA, E = window.NBAEngine, LG = window.NBALeague;
@@ -2181,7 +2444,8 @@
   })();
   /* ---------- 顶部背景音乐 ---------- */
   const BGM_TRACKS = [
-    { src: 'assets/audio/nobodys-holding-us-down.m4a', title: "Nobody's Holding Us Down" }
+    { src: 'assets/audio/nobodys-holding-us-down.m4a', title: "Nobody's Holding Us Down" },
+    { src: 'assets/audio/neon-skyline.m4a', title: 'Neon Skyline' }
   ];
   const BGM_ICONS = {
     prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM19 5v14L9 12z"/></svg>',
@@ -2189,7 +2453,7 @@
     pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>',
     play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>'
   };
-  let bgmIndex = 0, bgmUserPaused = false, bgmReady = false, bgmGestureArmed = false, bgmMutedFallback = false;
+  let bgmIndex = 0, bgmUserPaused = false, bgmReady = false, bgmGestureArmed = false, bgmMutedFallback = false, bgmAutoPaused = false;
   function bgmEl(){ return $('bgmAudio'); }
   function bgmTrack(){ return BGM_TRACKS[bgmIndex] || BGM_TRACKS[0]; }
   function bgmSync(){
@@ -2216,7 +2480,7 @@
     const audio = bgmEl();
     if(!audio) return;
     bgmReady = true;
-    audio.loop = true;
+    audio.loop = false;
     audio.volume = 0.30;
     audio.preload = 'auto';
     audio.src = bgmTrack().src;
@@ -2260,6 +2524,7 @@
   function bgmTogglePlay(){
     const audio = bgmEl();
     if(!audio) return;
+    bgmAutoPaused = false;
     if(audio.paused){
       bgmUserPaused = false;
       bgmMutedFallback = false;
@@ -2276,6 +2541,7 @@
     if(!BGM_TRACKS.length) return;
     bgmIndex = (bgmIndex + dir + BGM_TRACKS.length) % BGM_TRACKS.length;
     bgmUserPaused = false;
+    bgmAutoPaused = false;
     const audio = bgmEl();
     if(!audio) return;
     audio.src = bgmTrack().src;
@@ -2292,8 +2558,29 @@
   if($('startBgmNext')) $('startBgmNext').onclick = ()=>bgmStep(1);
   if(bgmEl()){
     ['play','pause','ended','loadedmetadata'].forEach(ev=>bgmEl().addEventListener(ev, bgmSync));
+    // 列表循环：一首播完自动切下一首，最后一首播完回到第一首
+    bgmEl().addEventListener('ended', ()=>{ if(!bgmUserPaused) bgmStep(1); });
     bgmLoad(false);
   }
+  // 最小化/切后台时暂停 BGM，回到前台且用户未手动暂停则续播
+  function bgmPauseForHide(){
+    const audio = bgmEl();
+    if(!audio || audio.paused) return;
+    bgmAutoPaused = true;
+    audio.pause();
+    bgmSync();
+  }
+  function bgmResumeFromHide(){
+    if(!bgmAutoPaused) return;
+    bgmAutoPaused = false;
+    if(bgmUserPaused) return;
+    bgmTryPlay();
+  }
+  document.addEventListener('visibilitychange', ()=>{
+    if(document.hidden) bgmPauseForHide(); else bgmResumeFromHide();
+  });
+  window.addEventListener('pagehide', bgmPauseForHide);
+  window.addEventListener('pageshow', bgmResumeFromHide);
   let demoMode = false;
   let unsaved = false;
   const AUTOSAVE_CLOSE_KEY = 'nba_league_autosave_on_close_v2';
@@ -2354,7 +2641,7 @@
     if(v === 'vStart' || v === 'vSetup' || v === 'vProgress') hideToast();
     document.body.classList.toggle('start-mode', v==='vStart');
     document.body.classList.toggle('progress-mode', v==='vProgress');
-    ['vStart','vSetup','vHub','vPo','vOffice','vCoach','vScout','vTrain','vProgress','vStats','vNews','vCalendar','vTrade','vDraft','vFA','vHistory']
+    ['vStart','vSetup','vHub','vPo','vOffice','vCoach','vScout','vTrain','vProgress','vStats','vNews','vCalendar','vDraft','vFA','vHistory']
       .forEach(k=>$(k).classList.toggle('hidden', k!==v));
     if($('nav')){
       $('nav').classList.toggle('hidden', !S || v==='vStart' || v==='vProgress');
@@ -2370,7 +2657,6 @@
     if(v==='vStats' && S) renderStats();
     if(v==='vNews' && S) renderNews();
     if(v==='vCalendar' && S) renderCalendar();
-    if(v==='vTrade' && S) renderTrade();
     if(v==='vDraft' && S) renderDraft();
     if(v==='vFA' && S) renderFA();
     if(v==='vHistory' && S) renderHistory();
@@ -2380,7 +2666,125 @@
     } else if(S) {
       bgmTryPlay();
     }
+    if(typeof muSync === 'function') muSync(v);
   }
+
+  /* ---------------- 竖屏手机 UI（测试版） ---------------- */
+  const MU_PREF_KEY = 'nba2k27_mobile_ui_v1';
+  const MU_LEFTY_KEY = 'nba2k27_lefty_v1';
+  const MU_MORE = [
+    ['office:overview', '行政办公室', '⌂'],
+    ['vCoach', '执教', '◈'],
+    ['vScout', '球员考察', '◎'],
+    ['vTrain', '训练', '▲'],
+    ['vDraft', '选秀', '✧'],
+    ['vFA', '自由市场', '⇄'],
+    ['vStats', '数据与排名', '▤'],
+    ['vPo', '季后赛', '★'],
+    ['vNews', '联盟新闻', '✉'],
+    ['vHistory', '历史', '◷']
+  ];
+  let muUndoTimer = null;
+  function muPref(key){ try { return localStorage.getItem(key); } catch(e){ return null; } }
+  function muSavePref(key, val){ try { localStorage.setItem(key, val); } catch(e){} }
+  function muIsOn(){ return document.body.classList.contains('mu-mobile'); }
+  function muSetOn(on, persist){
+    document.body.classList.toggle('mu-mobile', !!on);
+    // 桌面手动打开时套一个手机框，方便对比效果
+    document.body.classList.toggle('mu-frame', !!on && window.innerWidth > 820);
+    if(persist !== false) muSavePref(MU_PREF_KEY, on ? '1' : '0');
+    const b = $('muStyle'); if(b) b.textContent = '新版竖屏 UI：' + (on ? '开' : '关');
+    muSync();
+  }
+  function muSetLefty(on, persist){
+    document.body.classList.toggle('mu-lefty', !!on);
+    if(persist !== false) muSavePref(MU_LEFTY_KEY, on ? '1' : '0');
+    const b = $('muLefty'); if(b) b.textContent = '左利手布局：' + (on ? '开' : '关');
+  }
+  function muOfficePage(){
+    // 行政办公室当前在哪个子页（由 officeStartPage / 上次进入推断）
+    return window.__muOfficePage || 'roster';
+  }
+  // 全屏浮层（虚拟播报 / 交易搜索器 / AI 报价 / 退役 / 存档面板）打开时，不显示底部主按钮
+  const MU_OVERLAYS = ['ov','tradeFinderPanel','tradeAiPanel','retirePanel','savePanel','saveSlotPanel'];
+  function muOverlayOpen(){
+    return MU_OVERLAYS.some(id=>{ const e=$(id); return e && !e.classList.contains('hidden'); });
+  }
+  function muSync(v){
+    const bar = $('muTabbar'), ab = $('muActionbar');
+    if(!S || !bar){ document.body.classList.remove('mu-live'); if(ab) ab.classList.remove('show'); return; }
+    const cur = v || (document.querySelector('.view:not(.hidden)') || {}).id || '';
+    document.body.classList.toggle('mu-live', muIsOn() && cur && cur !== 'vStart' && cur !== 'vSetup' && cur !== 'vProgress');
+    const map = { vHub:'vHub', vCalendar:'vCalendar', vOffice:'office:' + muOfficePage() };
+    let tabKey = map[cur] || '';
+    [...bar.children].forEach(b=>{
+      const t = b.dataset.mu;
+      b.classList.toggle('on', t === tabKey || (t === 'office:trade' && cur === 'vOffice' && muOfficePage() === 'trade'));
+    });
+    // 底部高频操作栏：仅在首页且无全屏浮层时显示；次按钮=虚拟播报/模拟本场，主按钮=进入季后赛
+    const watchEl = $('bWatch'), simEl = $('bSimGame'), poEl = $('bPo');
+    const abWatch = $('muAbWatch'), abSim = $('muAbSim'), abMain = $('muAbMain');
+    const showBar = cur === 'vHub' && !muOverlayOpen();
+    if(ab) ab.classList.toggle('show', showBar);
+    const syncSub = (btn, el)=>{
+      if(!btn) return;
+      const ok = !!(el && !el.disabled);
+      btn.disabled = !ok;
+      btn.dataset.muTarget = ok ? el.id : '';
+    };
+    syncSub(abWatch, watchEl);
+    syncSub(abSim, simEl);
+    // 主按钮：优先进入季后赛；不可用时回落到最高频推进动作
+    let mainTarget = null, mainLabel = '';
+    if(poEl && !poEl.disabled){ mainTarget = 'bPo'; mainLabel = poEl.textContent; }
+    else if($('bNewSeason') && !$('bNewSeason').disabled){ mainTarget = 'bNewSeason'; mainLabel = '开启新赛季'; }
+    else if($('bDraft')){ mainTarget = 'bDraft'; mainLabel = '前往选秀'; }
+    else if(simEl && !simEl.disabled){ mainTarget = 'bSimGame'; mainLabel = '模拟本场'; }
+    else if(watchEl && !watchEl.disabled){ mainTarget = 'bWatch'; mainLabel = '虚拟现场播报'; }
+    if(abMain){
+      if(mainTarget){ abMain.textContent = mainLabel; abMain.dataset.muTarget = mainTarget; abMain.disabled = false; }
+      else { abMain.dataset.muTarget = ''; abMain.disabled = true; abMain.textContent = '暂无操作'; }
+    }
+  }
+  function muOpenMore(open){
+    const sheet = $('muMore');
+    if(!sheet) return;
+    const grid = $('muMoreGrid');
+    if(grid && !grid.dataset.ready){
+      grid.innerHTML = MU_MORE.map(x=>`<button type="button" data-mu-go="${x[0]}"><span class="ico">${x[2]}</span>${x[1]}</button>`).join('');
+      grid.dataset.ready = '1';
+      grid.querySelectorAll('[data-mu-go]').forEach(b=>{
+        b.onclick = ()=>{ muOpenMore(false); muGo(b.dataset.muGo); };
+      });
+    }
+    sheet.classList.toggle('show', open !== false);
+    sheet.setAttribute('aria-hidden', open === false ? 'true' : 'false');
+  }
+  function muGo(target){
+    if(!target) return;
+    if(target === 'more'){ muOpenMore(true); return; }
+    if(target.indexOf('office:') === 0){
+      window.__muOfficePage = target.split(':')[1] || 'roster';
+      officeStartPage = window.__muOfficePage;
+      view('vOffice');
+      return;
+    }
+    view(target);
+  }
+  function muUndo(text, undoFn){
+    const bar = $('muUndo'), label = $('muUndoText'), btn = $('muUndoBtn');
+    if(!bar || !label || !btn) { if(typeof undoFn === 'function') undoFn(); return; }
+    label.textContent = text;
+    bar.classList.add('show');
+    clearTimeout(muUndoTimer);
+    muUndoTimer = setTimeout(()=>{ bar.classList.remove('show'); }, 8000);
+    btn.onclick = ()=>{
+      clearTimeout(muUndoTimer);
+      bar.classList.remove('show');
+      try { undoFn && undoFn(); } catch(e) { toast('撤销失败'); }
+    };
+  }
+  window.muUndo = muUndo;
 
   /* ---------------- 开始界面 / 多存档 ---------------- */
   function renderStart(){
@@ -2541,7 +2945,7 @@
     const second = e.secondApron ? e.secondApron.toFixed(1)+'M' : '无';
     $('eraNote').innerHTML = `<b>${e.label} ${e.years}</b> · 工资帽 <b>${e.cap.toFixed(1)}M</b> · 奢侈税 ${tax} · 第一土豪线 ${first} · 第二土豪线 ${second} · 季后赛 ${e.playoffTeams} 队 · 选秀 ${e.draftRounds} 轮<br>
       <span style="color:#7f8ea3">${e.note}</span><br>
-      <span style="color:#9a7c3a">时代规则模式：工资帽、税线、土豪线、三分节奏、季后赛规模随时代变化。${eraPick==='modern2026'?'现代联盟使用 2K27 现役 525 人评分。':'历史时代使用 2kAuction MyNBA 对应年代名单：球队数量按当时联盟实际规模生成（1983 23 队、1991 27 队、2002 29 队），球员与现役均不混入；2012 使用最接近的 2010-11 档案。'}</span>`;
+      <span style="color:#9a7c3a">时代规则模式：工资帽、税线、土豪线、三分节奏、季后赛规模随时代变化。${eraPick==='modern2026'?'现代联盟使用现役 525 人评分。':'历史时代使用 2kAuction MyNBA 对应年代名单：球队数量按当时联盟实际规模生成（1983 23 队、1991 27 队、2002 29 队），球员与现役均不混入；2012 使用最接近的 2010-11 档案。'}</span>`;
   }
   function renderAutoRow(){
     const items = [['draft','自动选秀'],['freeAgency','自动签自由球员'],['reSign','自动续约'],['trade','AI 向你报价'],['leagueTrade','AI 互相交易']];
@@ -2558,7 +2962,7 @@
     const hist = src && src.players ? src.players.filter(p=>!p.cur).length : 0;
     const eraMeta = window.ERA_ROSTERS_2K27 && window.ERA_ROSTERS_2K27[eraPick];
     const eraCount = eraMeta && eraMeta.teams ? Object.keys(eraMeta.teams).reduce((n,ab)=>n + ((eraMeta.teams[ab].players||[]).length),0) : 0;
-    $('archiveRow').innerHTML = `<span class="lbl">${can?'2K27 年代名单':'2K27 现役'}</span>
+    $('archiveRow').innerHTML = `<span class="lbl">${can?'年代名单':'现役'}</span>
       <button class="toggle ${can?'on':''}" id="archiveToggle" disabled>${can?'✓ 使用对应年代阵容':'现代联盟使用现役'}</button>
       <span class="hint">${eraMeta?`${eraMeta.source} · ${eraCount} 名年代球员 · 现役不混入`:(can&&total?`${total} 人存档 · ${hist} 名非现役`:'data.js · 30 队 525 名现役')}</span>`;
   }
@@ -2573,7 +2977,7 @@
     $('scenarioBox').innerHTML = `<div class="sc-ico">🧩</div><div class="sc-main">
       <b>${sc.title} · ${pick}</b>
       <p>${sc.objective}</p>
-      <p style="color:#7f8ea3">核心 ${sc.star} · 阵容评分 ${sc.ovr} · 预估薪资 ${sc.payroll.toFixed(1)}M · 空间 <span style="color:${color}">${sc.capSpace>=0?'+':''}${sc.capSpace.toFixed(1)}M</span>${eraPick!=='modern2026'?' · 使用2K27年代名单':''}</p>
+      <p style="color:#7f8ea3">核心 ${sc.star} · 阵容评分 ${sc.ovr} · 预估薪资 ${sc.payroll.toFixed(1)}M · 空间 <span style="color:${color}">${sc.capSpace>=0?'+':''}${sc.capSpace.toFixed(1)}M</span>${eraPick!=='modern2026'?' · 使用年代名单':''}</p>
     </div>`;
   }
   function renderSetup(){
@@ -2630,7 +3034,7 @@
     $('btnSave').disabled = false;
     view('vHub'); renderHub();
     moneyTag();
-    toast('新赛季开始，' + pick + ' · ' + LG.ERAS[eraPick].label + (S.archiveInfo ? ' · 2K27年代名单 ' + S.archiveInfo.used + ' 人' : '') + (slot ? ' · 已创建存档' : ' · 存档创建失败'));
+    toast('新赛季开始，' + pick + ' · ' + LG.ERAS[eraPick].label + (S.archiveInfo ? ' · 年代名单 ' + S.archiveInfo.used + ' 人' : '') + (slot ? ' · 已创建存档' : ' · 存档创建失败'));
   };
 
   /* ---------------- 主页 ---------------- */
@@ -2678,10 +3082,10 @@
     const total = win.candidates.length;
     const pills = own.slice(0,6).map(c=>`<span class="retire-pill">${c.n}<small>${c.age}岁 · ${c.o} OVR${c.forced?' · 42岁默认':''}</small></span>`).join('');
     const sub = own.length
-      ? `第 ${win.season} 赛季结束。你的球队有球员提交退役申请，需要你同意或不同意；42 岁默认强制退役，可点「不同意」留队。`
+      ? `${LG.seasonLabel(S)} 赛季结束。你的球队有球员提交退役申请，需要你同意或不同意；42 岁默认强制退役，可点「不同意」留队。`
       : total
-        ? `第 ${win.season} 赛季结束。本队暂无退役申请；联盟有 ${total} 名球员进入退役名单，可查看后确认。`
-        : `第 ${win.season} 赛季结束，本赛季没有球员提交退役申请；仍需确认完成退役流程，才能进入休赛期。`;
+        ? `${LG.seasonLabel(S)} 赛季结束。本队暂无退役申请；联盟有 ${total} 名球员进入退役名单，可查看后确认。`
+        : `${LG.seasonLabel(S)} 赛季结束，本赛季没有球员提交退役申请；仍需确认完成退役流程，才能进入休赛期。`;
     return `<div class="retire-card">
       <div class="retire-card-h"><b>退役流程</b><span class="tag">待确认</span><span class="spacer"></span><span class="mini">${own.length?'本队 '+own.length+' 人':'本队暂无'} · 联盟 ${total} 人</span></div>
       <div class="retire-card-sub">${sub}</div>
@@ -2717,7 +3121,7 @@
         h += `<div class="retire-group"><div class="retire-group-h"><b>联盟其他退役球员</b><span>${ai.length} 人 · 自动退役</span></div>${ai.map(c=>row(c,false)).join('')}</div>`;
       }
     }
-    $('retireSub').textContent = `第 ${win.season} 赛季结束 · 本队 ${own.length} 人 / 联盟 ${win.candidates.length} 人`;
+    $('retireSub').textContent = `${LG.seasonLabel(S)} 赛季结束 · 本队 ${own.length} 人 / 联盟 ${win.candidates.length} 人`;
     $('retireFootNote').textContent = win.candidates.length
       ? '同意退役的球员会在流程完成后离队；不同意则留队继续征战。42 岁默认强制退役，本队球员点「不同意（留队）」即可保留；38 岁以上且能力值低于 74 的球员有 80% 概率申请退役。'
       : '本赛季无退役申请；点击「完成退役流程」确认后，即可进入休赛期。';
@@ -2762,7 +3166,7 @@
 
     let h = `<div class="mt-top">
       <div class="crest" style="background:${COLORS[S.user]||'#444'}">${teamLogoTag(S.user,'crest-logo')}</div>
-      <div class="mt-name"><b>${t.city}${t.cn}</b><span>${t.conf==='E'?'东部':'西部'} · ${t.div}赛区 · 阵容评分 ${LG.teamOvr(S.user)}${S.archiveInfo ? ' · 2K27年代 ' + S.archiveInfo.used + ' 人' : ''}</span></div>
+      <div class="mt-name"><b>${t.city}${t.cn}</b><span>${t.conf==='E'?'东部':'西部'} · ${t.div}赛区 · 阵容评分 ${LG.teamOvr(S.user)}${S.archiveInfo ? ' · 年代 ' + S.archiveInfo.used + ' 人' : ''}</span></div>
       <div class="mt-rec"><b>${t.w}-${t.l}</b><span>${t.conf==='E'?'东部':'西部'}第 ${mine.rank} 名</span></div>
     </div>
     <div class="mt-strip">
@@ -2840,7 +3244,7 @@
     };
     if($('bNewSeason')) $('bNewSeason').onclick = ()=>{
       LG.newSeason(S); saveGame(); renderHub();
-      toast('第 ' + S.season + ' 赛季开始');
+      toast(LG.seasonLabel(S) + ' 赛季开始');
     };
     if($('bOfficeCba')) $('bOfficeCba').onclick = ()=>{ officeStartPage = 'classic'; subSel.office = 'cba'; view('vOffice'); };
 
@@ -2856,6 +3260,7 @@
     renderLeaders();
     moneyTag();
     updateSeasonTag();
+    if(S.aiOffer && !S.aiOffer.dismissed && $('aiOfferPanel') && $('aiOfferPanel').classList.contains('hidden')) renderAiOffer();
   }
 
   function renderDayGames(){
@@ -2943,19 +3348,126 @@
   function simMyGame(){
     const g = LG.nextUserGame(S);
     if(!g) return;
+    const preDay = S.day;
     // 先把用户下一场之前的联盟赛程补完，再打用户这场；否则日期会从第 1 天直接跳到第 4 天，其他球队的第 2、3 天比赛会永远悬空。
     LG.simToUserGame(S);
     LG.playGame(S, g, true);
     S.day = Math.max(S.day, g.d);
     const extra = LG.finishDay(S, g.d);
-    saveGame(); renderHub();
+    saveGame();
     const win = (g.h===S.user ? g.hs>g.as : g.as>g.hs);
     toast((win?'胜 ':'负 ') + (g.h===S.user ? g.hs+'-'+g.as : g.as+'-'+g.hs) + ' vs ' + (g.h===S.user?g.a:g.h) + (extra?' · 同日晚场 '+extra+' 场已结束':''));
+    renderHub();
+    afterSimStep(preDay, null);
+  }
+  // 每步模拟后的中断检查：未处理的 AI 报价弹窗；已关闭（dismissed）的报价直接丢弃，绝不阻塞后续模拟。
+  function afterSimStep(preDay, resumeCb){
+    if(S && S.aiOffer){
+      if(S.aiOffer.dismissed){ S.aiOffer = null; }
+      else { renderHub(); renderAiOffer(resumeCb); return true; }
+    }
+    if(S && preDay < LG.AI_TRADE_DEADLINE_DAY && S.day >= LG.AI_TRADE_DEADLINE_DAY && S.deadlinePromptedSeason !== S.season){
+      S.deadlinePromptedSeason = S.season;
+      renderHub();
+      showDeadlineHit(resumeCb);
+      return true;
+    }
+    return false;
+  }
+  function openPlayerDetail(p, sub){
+    const panel = $('playerDetailPanel'), body = $('playerDetailBody');
+    $('playerDetailTitle').textContent = p ? (p.n || '球员') : '球员详情';
+    $('playerDetailSub').textContent = sub || '';
+    body.innerHTML = p ? progDetailHtml(p) : '<div class="empty">该球员已不在阵容中。</div>';
+    $('playerDetailClose').onclick = ()=> panel.classList.add('hidden');
+    panel.classList.remove('hidden');
+  }
+  function openPlayerDetailByName(abbr, name){
+    const p = LG.rosterOf(abbr).find(x=>x.n===name);
+    const sub = S && S.teams[abbr] ? S.teams[abbr].cn : (abbr || '');
+    openPlayerDetail(p, sub);
+  }
+  function renderAiOffer(resumeCb){
+    const o = S && S.aiOffer;
+    if(!o || !S.teams[o.from]) return;
+    const from = o.from;
+    const want = LG.rosterOf(S.user).find(p=>p.n===o.want);
+    const givePs = o.players.map(n=>LG.rosterOf(from).find(p=>p.n===n)).filter(Boolean);
+    const givePicks = (S.picks||[]).filter(p=>p.owner===from && o.picks.includes(LG.pickKey(p)));
+    const sal = p => LG.contractSalary(S,p);
+    let h = `<div class="ai-tip-grid">
+      <div><span>报价球队</span><b>${from} ${esc(S.teams[from].cn)}</b></div>
+      <div><span>球队阶段</span><b>${esc(LG.tradeAiInfo(S,from).profile.title)}</b></div>
+      <div><span>提出日期</span><b>第 ${o.day} 日</b></div>
+      <div><span>薪资配平</span><b style="color:#7ee2a8">校验通过</b></div>
+    </div>
+    <div class="card" style="background:#0f1621;margin-top:10px"><div class="card-h"><b>他们想要</b><span class="mini">你的球员</span></div>
+      <div class="rowline"><button type="button" class="nm rowlink" data-team="${S.user}" data-name="${esc(o.want)}">${esc(o.want)}</button><span class="mini">${want ? posOf(want.n)+' · 评分 '+want.o+' · '+sal(want).toFixed(1)+'M' : ''}</span></div></div>
+    <div class="card" style="background:#0f1621;margin-top:10px"><div class="card-h"><b>他们愿意送出</b></div>
+      ${givePs.map(p=>`<div class="rowline"><button type="button" class="nm rowlink" data-team="${from}" data-name="${esc(p.n)}">${esc(p.n)}</button><span class="mini">${posOf(p.n)} · 评分 ${p.o} · ${sal(p).toFixed(1)}M</span></div>`).join('')}
+      ${givePicks.map(p=>`<div class="rowline"><span class="nm">${p.year} ${p.round===1?'首轮':'次轮'}签</span><span class="mini">${p.orig} · ${LG.PICK_PROTECTION_CN[p.protection||'none']}</span></div>`).join('')}
+      ${(!givePs.length && !givePicks.length) ? '<div class="empty">报价内容已失效（对方阵容变化）</div>' : ''}</div>
+    <p class="mini" style="margin:10px 2px;line-height:1.8">接受立即成交；拒绝后对方收回报价；「去还价」会把双方筹码带入行政办公室的交易页，你可以自由增减后再提议。</p>
+    <div class="btnrow">
+      <button class="btn" id="aiOfferAccept">接受交易</button>
+      <button class="btn ghost" id="aiOfferReject">拒绝</button>
+      <button class="btn ghost" id="aiOfferCounter">去还价</button>
+    </div>`;
+    $('aiOfferBody').innerHTML = h;
+    $('aiOfferBody').querySelectorAll('.rowlink').forEach(btn=>{
+      btn.onclick = ()=> openPlayerDetailByName(btn.dataset.team, btn.dataset.name);
+    });
+    $('aiOfferPanel').classList.remove('hidden');
+    $('aiOfferAccept').onclick = ()=>{
+      const r = LG.resolveAiOffer(S, true);
+      $('aiOfferPanel').classList.add('hidden');
+      saveGame(); renderHub(); toast(r.msg);
+      if(resumeCb) setTimeout(resumeCb, 60);
+    };
+    $('aiOfferReject').onclick = ()=>{
+      const r = LG.resolveAiOffer(S, false);
+      $('aiOfferPanel').classList.add('hidden');
+      saveGame(); toast(r.msg);
+      if(resumeCb) setTimeout(resumeCb, 60);
+    };
+    $('aiOfferCounter').onclick = ()=>{
+      tradeTeam = o.from;
+      tradeGive = [o.want];
+      tradeGet = o.players.slice();
+      tradeGivePicks = [];
+      tradeGetPicks = (S.picks||[]).filter(p=>p.owner===o.from && o.picks.includes(LG.pickKey(p)));
+      S.aiOffer = null;
+      $('aiOfferPanel').classList.add('hidden');
+      if(window.OfficeLeagueUI && window.OfficeLeagueUI.applyTradeOffer){
+        window.OfficeLeagueUI.applyTradeOffer({ team: o.from, give: tradeGive.slice(), get: tradeGet.slice() });
+      }
+      officeStartPage = 'trade';
+      view('vOffice');
+      toast('双方筹码已带入行政办公室 · 交易页，增减后点「执行交易」');
+    };
+    $('aiOfferClose').onclick = ()=>{ if(S.aiOffer) S.aiOffer.dismissed = true; $('aiOfferPanel').classList.add('hidden'); };
+  }
+  function showDeadlineHit(resumeCb){
+    const ddl = LG.AI_TRADE_DEADLINE_DAY;
+    $('deadlineBody').innerHTML = `<p style="line-height:1.9;color:#a9b6c9;margin:4px 2px">模拟已推进到<b>第 ${ddl} 日——交易截止日</b>。AI 之间的交易市场已经关闭，这是本赛季你最后完成交易的机会。要暂停模拟去交易台看看吗？</p>
+      <div class="btnrow">
+        <button class="btn" id="deadlineTrade">暂停模拟 · 前往交易</button>
+        <button class="btn ghost" id="deadlineContinue">${resumeCb ? '继续模拟' : '继续游戏'}</button>
+      </div>`;
+    $('deadlinePanel').classList.remove('hidden');
+    $('deadlineTrade').onclick = ()=>{ $('deadlinePanel').classList.add('hidden'); officeStartPage = 'trade'; view('vOffice'); };
+    $('deadlineContinue').onclick = ()=>{ $('deadlinePanel').classList.add('hidden'); if(resumeCb) setTimeout(resumeCb, 40); };
+    $('deadlineClose').onclick = ()=>{ $('deadlinePanel').classList.add('hidden'); };
   }
   function simRest(){
     let guard = 0;
-    while(!LG.regularSeasonDone(S) && guard++ < 60) LG.simThrough(S, S.day + 20);
-    saveGame(); renderHub();
+    while(!LG.regularSeasonDone(S) && guard++ < 60){
+      const preDay = S.day;
+      LG.simThrough(S, S.day + 20);
+      saveGame();
+      if(afterSimStep(preDay, simRest)) return;
+    }
+    renderHub();
     toast('常规赛结束：' + S.teams[S.user].w + '-' + S.teams[S.user].l);
   }
   function watchNext(){
@@ -3263,6 +3775,7 @@
       return s;
     }
     let h = '';
+    let finalsHtml = '', champHtml = '';
     if(po.playinActive){
       h += playinHtml('E') + playinHtml('W');
     } else {
@@ -3279,15 +3792,17 @@
       });
     }
     if(po.finals){
-      h += `<div class="po-conf po-finals"><h3>总决赛</h3><div class="po-finals-card">${seriesHtml(po.finals, po.finals.hi===S.user||po.finals.lo===S.user, '总决赛')}</div></div>`;
+      finalsHtml = `<div class="po-conf po-finals"><h3>总决赛</h3><div class="po-finals-card">${seriesHtml(po.finals, po.finals.hi===S.user||po.finals.lo===S.user, '总决赛')}</div></div>`;
     }
     if(po.champion){
       const fm = LG.finalsMVP(S);
       const champWins = po.champion === po.finals.hi ? po.finals.hs : po.finals.ls;
       const champLosses = po.champion === po.finals.hi ? po.finals.ls : po.finals.hs;
-      h += `<div class="champ"><div class="cup">🏆</div><div><b>${po.champion} ${S.teams[po.champion].cn}</b> 夺得 ${LG.seasonLabel(S)} 赛季总冠军<br>
+      champHtml = `<div class="champ"><div class="cup">🏆</div><div><b>${po.champion} ${S.teams[po.champion].cn}</b> 夺得 ${LG.seasonLabel(S)} 赛季总冠军<br>
         <span class="champ-meta">总决赛 ${champWins}-${champLosses} · 总决赛 MVP <b>${fm?esc(fm.n):'—'}</b>${fm?` <span style="color:#8ca3b9">${fm.pts.toFixed(1)} 分 · ${fm.reb.toFixed(1)} 板 · ${fm.ast.toFixed(1)} 助</span>`:' <span style="color:#6d849b">旧存档未保存总决赛逐场数据</span>'}${fm?' <button type="button" class="mvp-open" data-mvp-open="1" title="查看总决赛 MVP 详情">MVP详情 ›</button>':''}</span></div></div>`;
     }
+    // 竖屏手机 UI：总决赛与冠军横幅置顶到分区对阵之上；桌面横屏保持原顺序（分区 → 总决赛 → 冠军横幅）
+    h = muIsOn() ? finalsHtml + champHtml + h : h + finalsHtml + champHtml;
     $('poBody').innerHTML = poLiveDesk(liveCands) + h;
     $('poBody').onclick = e=>{
       const sb = e.target.closest('[data-po-sim]');
@@ -3843,6 +4358,10 @@
     const sheet = LG.capSheet(S);
     const capTxt = sheet.tax ? (sheet.payroll > sheet.tax ? '超税' : '税下') : '无税线';
     $('teamTag').textContent = S.user + ' · 资金 ' + S.money.toFixed(1) + 'M · 薪资 ' + sheet.payroll.toFixed(1) + 'M · ' + capTxt;
+    const mm = $('muMoney'), mp = $('muPayroll'), mc = $('muCap');
+    if(mm){ mm.textContent = S.money.toFixed(1) + 'M'; mm.className = S.money >= 0 ? 'good' : 'bad'; }
+    if(mp){ mp.textContent = sheet.payroll.toFixed(1) + 'M'; mp.className = ''; }
+    if(mc){ mc.textContent = capTxt; mc.className = capTxt === '超税' ? 'bad' : (capTxt === '税下' ? 'good' : ''); }
   }
   function afterAction(msg){
     if(!demoMode) saveGame();
@@ -3855,7 +4374,6 @@
     if(v==='vStats') renderStats();
     if(v==='vNews') renderNews();
     if(v==='vCalendar') renderCalendar();
-    if(v==='vTrade') renderTrade();
     if(v==='vDraft') renderDraft();
     if(v==='vFA') renderFA();
     if(v==='vHistory') renderHistory();
@@ -3909,20 +4427,22 @@
       afterAction: function(msg){ afterAction(msg); },
       onPlayerEdit: function(p, patch){ applyOfficePlayerEdit(p, patch); },
       initialPage: initial || '',
-      mountClassic: function(host){ renderClassicInto(host); }
+      mountClassic: function(host){ renderClassicInto(host); },
+      mountMultiTrade: function(host){ renderMultiTradeInto(host); }
     });
   }
   function renderClassicInto(host){
+    const cashAmt = Math.max(0.1, Math.round(3 * (((S.eraInfo && S.eraInfo.cap) || 180) / 180) * 10) / 10);
     host.innerHTML = '<div class="fo27-classic-head">' +
       modHead('经营', '资金、设施、老板与教练组') +
-      '<button class="fo27-classic-cash ad-use" type="button" data-office-cash title="点击增加 3.0M 可用资金">获得资金 +3M</button>' +
+      '<button class="fo27-classic-cash ad-use" type="button" data-office-cash title="点击增加 ' + cashAmt.toFixed(1) + 'M 可用资金">获得资金 +' + cashAmt.toFixed(1) + 'M</button>' +
       '</div>' + subnav('office') + '<div id="officePane"></div>';
     bindSub('office', function(){ renderClassicInto(host); });
     const cashBtn = host.querySelector('[data-office-cash]');
     if(cashBtn) cashBtn.onclick = () => {
-      adUnlock('cash', '获得资金 +3M', () => {
-        S.money = Math.round(((Number(S.money) || 0) + 3) * 10) / 10;
-        afterAction('获得资金 +3.0M');
+      adUnlock('cash', '获得资金 +' + cashAmt.toFixed(1) + 'M', () => {
+        S.money = Math.round(((Number(S.money) || 0) + cashAmt) * 10) / 10;
+        afterAction('获得资金 +' + cashAmt.toFixed(1) + 'M');
       });
     };
     const P = host.querySelector('#officePane');
@@ -3984,25 +4504,29 @@
   }
   function officeFinanceLines(){
     const t = S.teams[S.user], gp = t.w + t.l, wp = gp ? t.w/gp : 0.5;
-    const gate = 1.15 * (1 + 0.12*(S.facilities.arena-1)) * (0.82 + 0.36*wp);
-    const cost = 0.62 + 0.02*(S.facilities.training + S.facilities.medical + S.facilities.scouting - 3);
+    const ms = ((S.eraInfo && S.eraInfo.cap) || 180) / 180;
+    const ps = Math.sqrt(ms);
+    const gate = 1.15 * ps * (1 + 0.12*(S.facilities.arena-1)) * (0.82 + 0.36*wp);
+    const cost = (0.62 + 0.02*(S.facilities.training + S.facilities.medical + S.facilities.scouting - 3)) * ps;
     return [
       `主场门票系数：<b style="color:#e9eef7">${(1+0.12*(S.facilities.arena-1)).toFixed(2)}×</b>`,
       `预估主场收入：<b style="color:#7ee2a8">${gate.toFixed(2)}M</b> / 场`,
-      `客场分成：<b style="color:#7ee2a8">0.32M</b> / 场`,
+      `客场分成：<b style="color:#7ee2a8">${(0.32*ps).toFixed(2)}M</b> / 场`,
       `每场运营成本：<b style="color:#ffb454">${cost.toFixed(2)}M</b>`,
-      `单场净额（主/客）：<b style="color:#e9eef7">${(gate-cost).toFixed(2)} / ${(0.32-cost).toFixed(2)}M</b>`
+      `单场净额（主/客）：<b style="color:#e9eef7">${(gate-cost).toFixed(2)} / ${(0.32*ps-cost).toFixed(2)}M</b>`
     ];
   }
   function officeFinance(P){
     const t = S.teams[S.user], gp = t.w + t.l, wp = gp ? t.w/gp : 0.5;
-    const gate = 1.15 * (1 + 0.12*(S.facilities.arena-1)) * (0.82 + 0.36*wp);
-    const cost = 0.62 + 0.02*(S.facilities.training + S.facilities.medical + S.facilities.scouting - 3);
+    const ms = ((S.eraInfo && S.eraInfo.cap) || 180) / 180;
+    const ps = Math.sqrt(ms);
+    const gate = 1.15 * ps * (1 + 0.12*(S.facilities.arena-1)) * (0.82 + 0.36*wp);
+    const cost = (0.62 + 0.02*(S.facilities.training + S.facilities.medical + S.facilities.scouting - 3)) * ps;
     const payroll = LG.payrollOf(S.user, S);
     const sh = LG.capSheet(S);
     const cap = sh.cap, tax = sh.tax;
     const rows = LG.payrollTable(S);
-    const seasonNet = 41*(gate-cost) + 41*(0.32-cost);
+    const seasonNet = 41*(gate-cost) + 41*(0.32*ps-cost);
     let h = `<div class="two">
       <div class="card"><div class="card-h"><b>收支结构</b></div><div class="panel" style="font-size:12px;line-height:2;color:#a9b6c9">
         ${officeFinanceLines().join('<br>')}
@@ -4074,18 +4598,19 @@
       <div class="kpi"><span>商品收入</span><b>${(rev.jerseys||0).toFixed(1)}M</b><small>球衣与周边</small></div>
       <div class="kpi"><span>员工工资</span><b>${sum.staffCost.toFixed(1)}M</b><small>主教练 + 助教组</small></div>
     </div>`;
-    h += `<div class="two"><div class="card"><div class="card-h"><b>票价策略</b><span class="spacer"></span><span class="mini">基准 50 · 范围 20–120</span></div>
+    h += `<div class="two"><div class="card"><div class="card-h"><b>票价策略</b><span class="spacer"></span><span class="mini">本时代基准 ${Math.round(85*Math.sqrt(((S.eraInfo&&S.eraInfo.cap)||180)/180))} · 范围 ${Math.max(1,Math.round(20*Math.sqrt(((S.eraInfo&&S.eraInfo.cap)||180)/180)))}–${Math.round(150*Math.sqrt(((S.eraInfo&&S.eraInfo.cap)||180)/180))}</span></div>
       <div class="panel"><div style="display:flex;align-items:center;gap:10px">
-        <input type="range" min="20" max="120" step="5" value="${S.office.pricing.ticket}" id="ticketRange" style="flex:1">
+        <input type="range" min="${Math.max(1,Math.round(20*Math.sqrt(((S.eraInfo&&S.eraInfo.cap)||180)/180)))}" max="${Math.round(150*Math.sqrt(((S.eraInfo&&S.eraInfo.cap)||180)/180))}" step="1" value="${S.office.pricing.ticket}" id="ticketRange" style="flex:1">
         <b id="ticketVal" style="color:var(--gold);min-width:42px">${S.office.pricing.ticket}</b>
         <button class="btn ghost" id="ticketGo">应用</button></div>
-        <div class="mini" style="margin-top:8px">票价越高单场收入越高，但超过 65 后上座率下降；季后赛与强强对话更敏感。</div>
+        <div class="mini" style="margin-top:8px">票价越高单场收入越高，但明显高于本时代基准后上座率下降；季后赛与强强对话更敏感。</div>
       </div></div>
       <div class="card"><div class="card-h"><b>经营升级</b><span class="spacer"></span><span class="mini">永久生效</span></div><div class="panel">`;
     Object.keys(OFFICE_UPGRADES).forEach(k=>{
       const u = OFFICE_UPGRADES[k], lv = S.office.upgrades[k]||0;
+      const ucost = Math.round(u.cost * ((S.eraInfo && S.eraInfo.cap || 180) / 180) * 10) / 10;
       h += `<div class="rowline"><span class="nm">${u.n} <span class="mini">Lv.${lv}/5</span></span><span class="mini">${u.desc}</span>
-        <button class="btn ghost" data-upg="${k}" ${lv>=5||S.money<u.cost?'disabled':''}>${lv>=5?'已满级':'升级 '+u.cost+'M'}</button></div>`;
+        <button class="btn ghost" data-upg="${k}" ${lv>=5||S.money<ucost?'disabled':''}>${lv>=5?'已满级':'升级 '+ucost+'M'}</button></div>`;
     });
     h += `</div></div></div>`;
     h += `<div class="card" style="margin-top:14px"><div class="card-h"><b>经营流水</b></div><div class="panel" style="font-size:12px;line-height:2;color:#a9b6c9">
@@ -4200,9 +4725,10 @@
         <div>· 工资帽以下：可直接用空间吃进合同。</div>
         <div>· 超过工资帽：吃进 ≤ 送出 × 125% + 0.1M。</div>
         <div>· 超过第一土豪线：吃进 ≤ 送出 × 110% + 0.1M，只能用迷你中产/底薪。</div>
-        <div>· 超过第二土豪线：不能聚合多名球员薪资，吃进不得超过送出，只能底薪签约。</div>
+        <div>· 超过第二土豪线：不能聚合多名球员薪资，交易后总薪资不得高于交易前（等薪/降薪的 1 换 1 仍可做），只能底薪签约。</div>
         <div>· 伯德条款：母队可超帽续约自己的自由球员。</div>
         <div>· 新秀合同：按顺位新秀 scale，4 年（2 年保障 + 2 年球队选项）。</div>
+        <div>· 薪资定价：真实薪资优先，其余按「工资帽 × 能力占帽曲线 × 年龄 / 潜力」；谈判区间随年龄与能力浮动，自由球员放宽最多。</div>
         <div style="margin-top:8px;color:#ffcf5c">选秀权：${sh.picks.length} 个（${sh.picks.map(p=>p.year+' '+p.round+'轮').join('、')||'—'}）</div>
       </div></div>
     </div>`;
@@ -4389,34 +4915,41 @@
     const plan = LG.rotationPlan(S);
     const planMap = {};
     plan.forEach(p => { planMap[p.n] = p; });
-    const rows = plan.map(p => ({ ...p, active: true, injured: false }));
+    const mins = S.minutes || {};
+    const rows = plan.map(p => ({ ...p, active: true, injured: false, setMin: mins[p.n]!=null?mins[p.n]:0 }));
     roster.forEach(p => {
       if(planMap[p.n]) return;
       rows.push({
         n: p.n, o: p.o, role: (S.roles||{})[p.n] || 'bench', min: 0, active: false,
-        injured: !!(S.injuries && S.injuries[p.n] > 0)
+        injured: !!(S.injuries && S.injuries[p.n] > 0),
+        setMin: mins[p.n]!=null?mins[p.n]:0
       });
     });
-    const total = rows.reduce((a,p)=>a+p.min,0);
+    const autoTotal = rows.reduce((a,p)=>a+p.min,0);
+    const customTotal = LG.minutesTotal(S);
+    const total = mode==='custom' ? customTotal : autoTotal;
     const MODES = [['auto','自动（按能力）'],['star','短轮换（主力多打）'],['deep','长轮换（11 人）'],['custom','自定义分钟']];
     let h = `<div class="card"><div class="card-h"><b>轮换策略</b><span class="spacer"></span><span class="mini">共 ${roster.length} 人 · 参与轮换 ${plan.length} 人</span></div>
       <div class="panel chips">${MODES.map(m=>`<button class="chip ${mode===m[0]?'sel':''}" data-rot="${m[0]}">${m[1]}</button>`).join('')}</div>
-      <div class="panel mini" style="padding-top:0">${mode==='custom'?'用 − / + 调整轮换球员的上场分钟（4~40），引擎自动补/压到全队 240 分钟。':'自动模式按能力加权分配 16~36 分钟；短轮换把时间堆给主力（上限 40）；长轮换用 11 人、下限 6 分钟。未进入轮换的球员显示 0 分钟。'}</div></div>
+      <div class="panel mini" style="padding-top:0">${mode==='custom'?'用 − / + 调整上场分钟（0 为坐板凳，单人 0–40，全队合计不超过 240 分钟）。':'自动模式按能力加权分配 16~36 分钟；短轮换把时间堆给主力（上限 40）；长轮换用 11 人、下限 6 分钟。未进入轮换的球员显示 0 分钟。'}</div></div>
       <table class="st2 rotation-table"><thead><tr><th class="nm">球员</th><th>评分</th><th>角色</th><th>轮换</th><th>${mode==='custom'?'上场时间':'预计时间'}</th></tr></thead><tbody>`;
     rows.forEach(p => {
       const state = p.injured ? '伤停' : p.active ? '轮换' : '未进入';
+      const editable = mode==='custom' && !p.injured;
+      const val = p.setMin;
+      const disMinus = val<=0;
+      const disPlus = val>=40;
       h += `<tr><td class="nm">${p.n}</td><td>${p.o}</td><td>${LG.ROLE_CN[p.role]||'替补'}</td><td>${state}</td>
-        <td>${p.active
-          ? (mode==='custom'
-            ? `<span class="step"><button data-min="${p.n}" data-d="-1">−</button><b>${(S.minutes&&S.minutes[p.n]!=null?S.minutes[p.n]:22)}</b><button data-min="${p.n}" data-d="1">+</button></span>`
-            : p.min.toFixed(0) + ' 分钟')
-          : '0 分钟'}</td></tr>`;
+        <td>${p.injured ? '伤停'
+          : editable
+            ? `<span class="step"><button data-min="${p.n}" data-d="-1" ${disMinus?'disabled':''}>−</button><b>${val}</b><button data-min="${p.n}" data-d="1" ${disPlus?'disabled':''}>+</button></span>`
+            : (mode==='custom' ? '0 分钟' : p.min.toFixed(0) + ' 分钟')}</td></tr>`;
     });
-    h += `</tbody></table><div class="legend-row"><span>${mode==='custom'?'当前设定合计 '+total.toFixed(0)+' 分钟（引擎补/压到 240）':'合计 '+total.toFixed(0)+' 分钟'}</span></div></div>`;
+    h += `</tbody></table><div class="legend-row"><span>${mode==='custom'?'当前设定合计 '+customTotal.toFixed(0)+' / 240 分钟':'合计 '+total.toFixed(0)+' 分钟'}</span></div></div>`;
     if(mode==='custom'){
       h += `<div class="card" style="margin-top:14px"><div class="card-h"><b>四节轮换网格</b><span class="spacer"></span><span class="mini">每节 0–12 分钟 · 合计即全场时间</span></div>
         <table class="st2"><thead><tr><th class="nm">球员</th><th>Q1</th><th>Q2</th><th>Q3</th><th>Q4</th><th>合计</th></tr></thead><tbody>`;
-      plan.forEach(p=>{
+      rows.filter(x=>!x.injured).forEach(p=>{
         const grid = LG.rotationGridOf(S,p.n);
         h += `<tr><td class="nm">${p.n}</td>${grid.map((v,i)=>`<td><input type="number" min="0" max="12" step="0.5" value="${v}" data-grid="${p.n}" data-q="${i}" style="width:54px;background:#0d131d;border:1px solid #243044;color:#e9eef7;border-radius:5px;padding:3px"></td>`).join('')}
           <td><b>${grid.reduce((a,b)=>a+b,0).toFixed(1)}</b></td></tr>`;
@@ -4428,7 +4961,7 @@
       b.onclick = () => { S.tactics.rotation = b.dataset.rot; if(b.dataset.rot==='custom') LG.ensureMinutes(S); afterAction('轮换策略已更新'); };
     });
     P.querySelectorAll('[data-min]').forEach(b => {
-      b.onclick = () => { LG.setMinutes(S, b.dataset.min, +b.dataset.d); afterAction(); };
+      b.onclick = () => { const r = LG.setMinutes(S, b.dataset.min, +b.dataset.d); afterAction(r.msg); };
     });
     P.querySelectorAll('[data-grid]').forEach(inp => {
       inp.onchange = () => {
@@ -4852,7 +5385,7 @@
     if(!ag.length) h += `<div class="empty">还没有跨赛季记录，完成一个赛季后查看。</div>`;
     else {
       h += `<table class="st2 aging-table"><thead><tr><th>赛季</th><th class="nm">球员</th><th>年龄</th><th>评分变化</th><th>潜力</th></tr></thead><tbody>`;
-      ag.forEach(x=>{ h += `<tr><td>S${x.season}</td><td class="nm">${x.n}</td><td>${x.age}</td><td style="color:${x.delta>0?'#7ee2a8':x.delta<0?'#ff8f6b':'#a9b6c9'}">${x.from} → ${x.to}（${x.delta>0?'+':''}${x.delta}）<br><span class="mini">${x.phase==='growth'?'成长':x.phase==='peak'?'巅峰':x.phase==='decline'?'衰退':'—'}</span></td><td>${x.pot}</td></tr>`; });
+      ag.forEach(x=>{ h += `<tr><td>${LG.yearLabelFor(S, x.season)}</td><td class="nm">${x.n}</td><td>${x.age}</td><td style="color:${x.delta>0?'#7ee2a8':x.delta<0?'#ff8f6b':'#a9b6c9'}">${x.from} → ${x.to}（${x.delta>0?'+':''}${x.delta}）<br><span class="mini">${x.phase==='growth'?'成长':x.phase==='peak'?'巅峰':x.phase==='decline'?'衰退':'—'}</span></td><td>${x.pot}</td></tr>`; });
       h += `</tbody></table><div class="legend-row"><span>成长：未到 PeakAge · 停止：PeakAge 当年 · 衰退：PeakAge+1 起；每名球员的峰值年龄和潜力范围固定，具体值在每个新存档中随机。</span></div>`;
     }
     h += `</div>`;
@@ -4974,7 +5507,7 @@
     const hist = (p && p.devHistory || []).filter(r=>r.badges && r.badges.changes && r.badges.changes.length).slice(-3).reverse();
     if (!hist.length) return '<div class="prog-badge-history"><div class="prog-badge-empty">暂无跨赛季徽章变化；赛季结算后会在这里记录升降级。</div></div>';
     return '<div class="prog-badge-history"><div class="prog-badge-head"><b>徽章成长</b><span>年龄阶段 · 特训 · 出场表现</span></div>' +
-      hist.map(r=>`<div class="prog-badge-log"><b>S${esc(r.season)}</b><span>${esc(progPhaseText(r.phase))} · ${r.badges.source === 'data' ? '原始徽章' : '推导徽章'}</span>` +
+      hist.map(r=>`<div class="prog-badge-log"><b>${LG.yearLabelFor(S, r.season)}</b><span>${esc(progPhaseText(r.phase))} · ${r.badges.source === 'data' ? '原始徽章' : '推导徽章'}</span>` +
         r.badges.changes.map(c=>`<em>${esc(progBadgeChangeText(c))}</em><small>${esc(c.reason || '赛季结算')}</small>`).join('') + '</div>').join('') + '</div>';
   }
   function progBar(v){
@@ -5033,7 +5566,7 @@
     if (!B || !B.resolve) return '<div class="prog-tab-panel"><div class="prog-badge-empty">徽章模块未加载。</div></div>';
     const list = B.resolve(p) || [];
     const hasData = list.some(b=>b.origin === 'data'), hasDerived = list.some(b=>b.origin !== 'data');
-    const source = hasData && hasDerived ? '2K 数据 + 细项推导' : hasData ? '2K 原始数据' : '按细项推导';
+    const source = hasData && hasDerived ? '数据 + 细项推导' : hasData ? '原始数据' : '按细项推导';
     const cards = list.map(b=>{
       const m = B.meta(b.id), lm = B.levelMeta(b.level);
       const cls = lm.level >= 4 ? 'hof' : lm.level === 3 ? 'gold' : lm.level === 2 ? 'silver' : 'bronze';
@@ -5108,7 +5641,7 @@
     const salary = LG.contractSalary(S, p), years = LG.contractYears(S, p);
     const ovrDelta = rec ? rec.delta : 0;
     const phaseText = rec ? progPhaseText(rec.phase) : '暂无结算';
-    const recSeason = rec && rec.season != null ? 'S' + rec.season : '—';
+    const recSeason = rec && rec.season != null ? LG.yearLabelFor(S, rec.season) : '—';
     const potDelta = rec && rec.potFrom != null ? p.pot - rec.potFrom : 0;
     const role = progRoleText(p);
     const strengths = progStrengthText(p);
@@ -5199,7 +5732,7 @@
     if($('progNewSeason')) $('progNewSeason').onclick = ()=>{
       if(!(S.freeAgency && S.freeAgency.done)) { toast('请先完成自由市场'); return; }
       LG.newSeason(S); saveGame(); progressSel = null; view('vHub'); renderHub();
-      toast('第 ' + S.season + ' 赛季开始');
+      toast(LG.seasonLabel(S) + ' 赛季开始');
     };
   }
 
@@ -5221,7 +5754,7 @@
   }
   function statsPower(P){
     const rows = LG.powerRank(S);
-    let h = `<div class="card"><div class="card-h"><b>实力榜</b><span class="spacer"></span><span class="mini">${S.season} 赛季 · 第 ${S.day} 日</span></div>
+    let h = `<div class="card"><div class="card-h"><b>实力榜</b><span class="spacer"></span><span class="mini">${LG.seasonLabel(S)} 赛季 · 第 ${S.day} 日</span></div>
       <table class="st2"><thead><tr><th>#</th><th class="nm">球队</th><th>战绩</th><th>净胜</th><th>近10</th><th>阵容</th><th>评分</th></tr></thead><tbody>`;
     rows.forEach(r=>{
       h += `<tr class="${r.isUser?'me':''}"><td>${r.rank}</td><td class="nm">${teamLogoTag(r.abbr,'tbl-team-logo')}${r.abbr} <span style="color:#5d6879">${r.cn}</span></td>
@@ -5304,7 +5837,11 @@
     schedDay = Math.max(1, Math.min(maxDay, schedDay));
     const games = LG.gamesOnDay(S, schedDay);
     let h = `<div class="card"><div class="card-h"><b>赛程与赛果</b><span class="spacer"></span>
-      <span class="step"><button data-day="-1">‹</button><b style="width:auto;padding:0 6px">第 ${schedDay} 日</b><button data-day="1">›</button></span></div>`;
+      <span class="step"><button data-day="-1">‹</button><b style="width:auto;padding:0 6px">第 ${schedDay} 日</b><button data-day="1">›</button></span>
+      <button class="chip ${schedDay===LG.AI_TRADE_DEADLINE_DAY?'sel':''}" data-jump-deadline="1" title="跳到交易截止日">截止日 · 第 ${LG.AI_TRADE_DEADLINE_DAY} 日</button></div>`;
+    if(schedDay === LG.AI_TRADE_DEADLINE_DAY){
+      h += `<div class="panel" style="margin:0 14px;border:1px solid rgba(255,207,92,.4);background:rgba(255,207,92,.06)"><b style="color:var(--gold)">⚡ 交易截止日</b> · AI 之间的交易市场在今天关闭，这也是本赛季你完成交易的最后机会。<button class="btn ghost sm" data-goto-trade="1" style="margin-left:8px">前往交易</button></div>`;
+    }
     if(!games.length){
       h += `<div class="empty">这一天没有比赛。</div>`;
     } else {
@@ -5332,6 +5869,10 @@
     P.querySelectorAll('[data-day]').forEach(b=>{
       b.onclick = () => { schedDay += +b.dataset.day; statsSchedule(P); };
     });
+    const jd = P.querySelector('[data-jump-deadline]');
+    if(jd) jd.onclick = () => { schedDay = LG.AI_TRADE_DEADLINE_DAY; statsSchedule(P); };
+    const gt = P.querySelector('[data-goto-trade]');
+    if(gt) gt.onclick = () => { officeStartPage = 'trade'; view('vOffice'); };
   }
 
   /* ================= 联盟新闻 ================= */
@@ -5369,23 +5910,26 @@
       <div class="two"><div class="panel"><b>MVP 前 5</b>${LG.mvpBoard(S,5).map((r,i)=>`<div class="rowline"><span class="nm">${i+1}. ${r.n} <span class="mini">${r.t}</span></span><span class="v">${r.val.toFixed(1)}</span></div>`).join('')}</div>
       <div class="panel"><b>DPOY 前 5</b>${LG.dpoyBoard(S,5).map((r,i)=>`<div class="rowline"><span class="nm">${i+1}. ${r.n} <span class="mini">${r.t}</span></span><span class="v">${r.val.toFixed(1)}</span></div>`).join('')}</div></div></div>`;
     if(a){
-      h += `<div class="card" style="margin-top:14px"><div class="card-h"><b>第 ${a.season} 赛季官方奖项</b></div><div class="panel" style="font-size:12px;line-height:2;color:#a9b6c9">
+      const names = arr => (arr||[]).map(x=>x.n).join('、') || '—';
+      const nba = (g, i) => g && g.length ? names(g) : names((a.allNba||[]).slice(i*5, i*5+5));
+      const def = (g, i) => g && g.length ? names(g) : names((a.allDef||[]).slice(i*5, i*5+5));
+      h += `<div class="card" style="margin-top:14px"><div class="card-h"><b>${LG.seasonLabel(S)} 赛季官方奖项</b></div><div class="panel" style="font-size:12px;line-height:2;color:#a9b6c9">
         <div>MVP：<b style="color:var(--gold)">${a.mvp?a.mvp.n:'—'}</b> · DPOY：<b>${a.dpoy?a.dpoy.n:'—'}</b> · ROY：<b>${a.roy?a.roy.n:'—'}</b> · 最佳第六人：<b>${a.sixth?a.sixth.n:'—'}</b></div>
-        <div>最佳阵容一阵：${(a.allNba||[]).slice(0,5).map(x=>x.n).join('、')||'—'}</div>
-        <div>最佳防守阵容：${(a.allDef||[]).slice(0,5).map(x=>x.n).join('、')||'—'}</div>
-        <div>最佳新秀阵容：${(a.allRookie||[]).slice(0,5).map(x=>x.n).join('、')||'—'}</div>
+        <div><b style="color:#cfd9e8">最佳阵容</b>　一阵：${nba(a.allNba1,0)}<br>　二阵：${nba(a.allNba2,1)}<br>　三阵：${nba(a.allNba3,2)}</div>
+        <div><b style="color:#cfd9e8">最佳防守阵容</b>　一阵：${def(a.allDef1,0)}<br>　二阵：${def(a.allDef2,1)}</div>
+        <div>最佳新秀阵容：${names(a.allRookie)}</div>
       </div></div>`;
     }
     h += `<div class="card" style="margin-top:14px"><div class="card-h"><b>历史奖项</b><span class="spacer"></span><span class="mini">${hist.length} 个赛季</span></div>`;
     if(!hist.length) h += '<div class="empty">完成第一个赛季后，这里会记录 MVP、DPOY、最佳阵容与名人堂。</div>';
     else {
       h += '<table class="st2"><thead><tr><th>赛季</th><th class="nm">MVP</th><th class="nm">DPOY</th><th class="nm">ROY</th><th class="nm">第六人</th></tr></thead><tbody>';
-      hist.forEach(x=>{ h += `<tr><td>S${x.season}</td><td class="nm">${x.mvp?x.mvp.n:'—'}</td><td class="nm">${x.dpoy?x.dpoy.n:'—'}</td><td class="nm">${x.roy?x.roy.n:'—'}</td><td class="nm">${x.sixth?x.sixth.n:'—'}</td></tr>`; });
+      hist.forEach(x=>{ h += `<tr><td>${LG.yearLabelFor(S, x.season)}</td><td class="nm">${x.mvp?x.mvp.n:'—'}</td><td class="nm">${x.dpoy?x.dpoy.n:'—'}</td><td class="nm">${x.roy?x.roy.n:'—'}</td><td class="nm">${x.sixth?x.sixth.n:'—'}</td></tr>`; });
       h += '</tbody></table>';
     }
     h += `</div><div class="card" style="margin-top:14px"><div class="card-h"><b>名人堂</b></div>`;
-    if(!(S.hallOfFame||[]).length) h += '<div class="empty">还没有球员达到简化名人堂标准（36 岁以上 + 生涯数据/评分）。</div>';
-    else h += (S.hallOfFame||[]).map(x=>`<div class="rowline"><span class="nm">${x.n}</span><span class="mini">S${x.season} 入选 · 评分 ${x.o}</span></div>`).join('');
+    if(!(S.hallOfFame||[]).length) h += '<div class="empty">球员退役后，满足任一即入选：MVP/DPOY、两次以上最佳阵、生涯综合评分达标，或年满 36 岁且评分场次达标。</div>';
+    else h += (S.hallOfFame||[]).map(x=>`<div class="rowline"><span class="nm">${x.n}</span><span class="mini">${LG.yearLabelFor(S, x.season)} 入选 · 评分 ${x.o}</span></div>`).join('');
     h += `</div>`;
     P.innerHTML = h;
   }
@@ -5427,15 +5971,15 @@
       const ppg = gp ? (x.totals.pts/gp).toFixed(1) : '—';
       const rpg = gp ? (x.totals.reb/gp).toFixed(1) : '—';
       const apg = gp ? (x.totals.ast/gp).toFixed(1) : '—';
-      const teams = (x.teamLog||[]).map(t=>'S'+t.season+' '+t.team).join(' → ') || '—';
+      const teams = (x.teamLog||[]).map(t=>LG.yearLabelFor(S, t.season)+' '+t.team).join(' → ') || '—';
       h += `<tr class="${x.retired?'':''}"><td>${i+1}</td><td class="nm">${x.n}</td><td>${x.age||'—'}</td><td>${x.seasons}</td>
         <td class="mini">${teams}</td><td>${gp?`${ppg} / ${rpg} / ${apg}`:'—'}<span class="mini"> (${gp} 场)</span></td>
-        <td class="mini">${aw(x.awards)}</td><td>${x.retired?`<span class="tag def">S${x.retiredSeason} 退役</span>`:'现役'}</td></tr>`;
+        <td class="mini">${aw(x.awards)}</td><td>${x.retired?`<span class="tag def">${LG.yearLabelFor(S, x.retiredSeason)} 退役</span>`:'现役'}</td></tr>`;
     });
     h += `</tbody></table></div></div>`;
     if(retired.length){
       h += `<div class="card" style="margin-top:14px"><div class="card-h"><b>退役名单</b><span class="spacer"></span><span class="mini">最近 ${Math.min(30,retired.length)} 人</span></div>`;
-      h += retired.slice(0,30).map(x=>`<div class="rowline"><span class="nm">${x.n}</span><span class="mini">${x.retiredSeason} 赛季退役 · ${x.age} 岁 · ${x.seasons} 季 · 生涯 ${x.totals.gp} 场</span></div>`).join('');
+      h += retired.slice(0,30).map(x=>`<div class="rowline"><span class="nm">${x.n}</span><span class="mini">${LG.yearLabelFor(S, x.retiredSeason)} 赛季退役 · ${x.age} 岁 · ${x.seasons} 季 · 生涯 ${x.totals.gp} 场</span></div>`).join('');
       h += `</div>`;
     }
     P.innerHTML = h;
@@ -5445,7 +5989,7 @@
     const season = Math.max(1, S.season - 1);
     const r = LG.seasonRecap(S, season);
     const h0 = r.history;
-    let h = `<div class="card"><div class="card-h"><b>第 ${season} 赛季回顾</b><span class="spacer"></span><span class="mini">赛季结算后生成</span></div>`;
+    let h = `<div class="card"><div class="card-h"><b>${LG.yearLabelFor(S, season)} 赛季回顾</b><span class="spacer"></span><span class="mini">赛季结算后生成</span></div>`;
     if(!h0) h += '<div class="empty">还没有完成过赛季。</div>';
     else {
       h += `<div class="kpis"><div class="kpi"><span>总冠军</span><b>${h0.champion||'—'}</b><small>${r.finals?`总决赛 ${r.finals.wins[0]}-${r.finals.wins[1]}`:''}</small></div>
@@ -5473,7 +6017,7 @@
     if(!list.length) return '<div class="empty">还没有新闻。</div>';
     return list.map(n=>{
       const color = n.cat==='季后赛' ? '#ffcf5c' : n.cat==='球队' ? '#7ee2a8' : n.cat==='流言' ? '#ff8f6b' : n.cat==='交易' ? '#6fb8ff' : '#9fb0c7';
-      return `<div class="nline"><span class="nd">S${n.s} 第${n.d}日</span>
+      return `<div class="nline"><span class="nd">${LG.yearLabelFor(S, n.s)} 第${n.d}日</span>
         <span class="nc"><span class="tag" style="color:${color}">${n.cat}</span></span>
         <span class="nt">${n.txt}</span></div>`;
     }).join('');
@@ -5590,7 +6134,7 @@
     const box = $('tfResults');
     if(!box) return;
     if(!tfResults){
-      box.innerHTML = '<div class="save-empty"><b>选择目标后搜索</b>搜索器会从全联盟球队中寻找当前能接受、或最接近接受的报价；套用后仍可在交易构建器里微调。</div>';
+      box.innerHTML = '<div class="save-empty"><b>选择目标后搜索</b>搜索器会从全联盟球队中寻找当前能接受、或最接近接受的报价；套用后可在行政办公室的交易页微调。</div>';
       return;
     }
     if(!tfResults.ok){
@@ -5602,7 +6146,7 @@
       box.innerHTML = '<div class="save-empty"><b>没有匹配的球队</b>放宽评分、年龄或球队范围后再试。</div>';
       return;
     }
-    let h = `<div class="tf-summary"><b>${tfResults.total} 支球队</b><span class="tag ${tfResults.accepted?'':'def'}">${tfResults.accepted} 笔可谈</span><span class="mini">按你的价值收益排序；「可谈」= AI 当前会接受，套用后仍可微调。</span></div><div class="tf-results">`;
+    let h = `<div class="tf-summary"><b>${tfResults.total} 支球队</b><span class="tag ${tfResults.accepted?'':'def'}">${tfResults.accepted} 笔可谈</span><span class="mini">按你的价值收益排序；「可谈」= AI 当前会接受，套用后可在交易页微调。</span></div><div class="tf-results">`;
     offers.forEach((o,i)=>{
       const giveText = tfAssetText(o.givePlayers, o.givePicks);
       const getText = tfAssetText(o.getPlayers, o.getPicks);
@@ -5657,6 +6201,8 @@
     const p = $('tradeFinderPanel');
     if(p) p.classList.add('hidden');
   }
+  // 行政办公室的交易页要能从 fo27 外壳里打开搜索器
+  window.openTradeFinder = openTradeFinder;
 
   function runTradeFinder(){
     if(!S) return;
@@ -5688,70 +6234,33 @@
     tradeGivePicks = (o.givePicks||[]).slice();
     tradeGetPicks = (o.getPicks||[]).slice();
     closeTradeFinder();
-    renderTrade();
-    toast(o.accepted ? '已套用可谈报价，可继续微调' : '已套用接近报价，对方当前会拒绝，需调整');
+    // 套用后落到行政办公室 · 交易页：球员带过去，选秀权在那边按需另选
+    if(window.OfficeLeagueUI && window.OfficeLeagueUI.applyTradeOffer){
+      window.OfficeLeagueUI.applyTradeOffer({ team: o.other, give: tradeGive.slice(), get: tradeGet.slice() });
+      officeStartPage = 'trade';
+      view('vOffice');
+      toast((o.accepted ? '已套用可谈报价，可在交易页微调' : '已套用接近报价，对方当前会拒绝，需调整') + (o.givePicks && o.givePicks.length || o.getPicks && o.getPicks.length ? '；选秀权请另行勾选' : ''));
+    } else {
+      toast('行政办公室未加载，报价已记录');
+    }
   }
 
-  function renderTrade(){
+  /* ---------- 行政办公室 · 多队交易页（原一级「交易」页的工作台搬到这里） ---------- */
+  function renderMultiTradeInto(host){
+    if(!host) return;
+    if(!S){ host.innerHTML = '<div class="empty">先开始一个联盟。</div>'; return; }
     const others = Object.keys(S.teams).filter(a => a !== S.user);
-    if(!tradeTeam || !S.teams[tradeTeam] || tradeTeam === S.user) tradeTeam = others[0];
-    const mine = LG.rosterOf(S.user), theirs = LG.rosterOf(tradeTeam);
+    if(!others.length){ host.innerHTML = '<div class="empty">当前时代没有其他球队。</div>'; return; }
+    const mine = LG.rosterOf(S.user);
     const myPicks = (S.picks||[]).filter(p=>p.owner===S.user).slice(0,20);
-    const theirPicks = (S.picks||[]).filter(p=>p.owner===tradeTeam).slice(0,20);
-    const aiInfo = LG.tradeAiInfo(S, tradeTeam);
-    const otherProfile = aiInfo.profile;
-    if($('tradeAiBody')){
-      $('tradeAiBody').innerHTML = `<div class="ai-tip-grid">
-        <div><span>基础接受线</span><b>${(aiInfo.threshold*100).toFixed(0)}%</b></div>
-        <div><span>球队阶段</span><b>${esc(aiInfo.profile.title)}</b></div>
-        <div><span>位置需求</span><b>${esc(aiInfo.needText)}</b></div>
-        <div><span>时代规则</span><b>${esc(aiInfo.eraLabel)}</b></div>
-      </div>
-      <div class="ai-tip-copy">
-        <p>AI 会按 <b>评分曲线 × 年龄/潜力 × 合同性价比 × 位置需求 × 球队阶段 × 时代风格</b> 估值；选秀权按年份、轮次、保护、保护链与球队阶段折价。</p>
-        <p>接受线已综合球队信任与薪资配平；搜索器里的「你的价值比」= 你得到估值 ÷ 你送出估值，「AI 得/送」= AI 球队得到估值 ÷ 送出估值，达到接受线才标记“可谈”。</p>
-        <p class="dim">这里的估值使用当前存档的时代规则，不是固定的全局权重。</p>
-      </div>`;
-    }
-    const gpv = mine.filter(p=>tradeGive.includes(p.n)).reduce((a,p)=>a+LG.tradeValueFor(S,p,otherProfile),0);
-    const gPv = tradeGivePicks.reduce((a,p)=>a+LG.pickValueForTeam(S,p,otherProfile),0);
-    const tv = theirs.filter(p=>tradeGet.includes(p.n)).reduce((a,p)=>a+LG.tradeValueFor(S,p,otherProfile),0);
-    const tPv = tradeGetPicks.reduce((a,p)=>a+LG.pickValueForTeam(S,p,otherProfile),0);
-    const gv = gpv + gPv, tvAll = tv + tPv;
-    const gs = mine.filter(p=>tradeGive.includes(p.n)).reduce((a,p)=>a+LG.contractSalary(S,p),0);
-    const ts = theirs.filter(p=>tradeGet.includes(p.n)).reduce((a,p)=>a+LG.contractSalary(S,p),0);
-    const sh = LG.capSheet(S);
-    const row = (p, side) => {
-      const arr = side==='give' ? tradeGive : tradeGet;
-      const inj = (S.injuries||{})[p.n];
-      return `<label class="trow"><input type="checkbox" data-side="${side}" value="${p.n}" ${arr.includes(p.n)?'checked':''}>
-        <span class="nm">${p.n}</span><span class="mini">${posOf(p.n)} · ${p.o}</span>
-        <span class="spacer"></span><span class="mini">${LG.contractSalary(S,p).toFixed(1)}M</span><b>${LG.tradeValueFor(S,p,otherProfile).toFixed(1)}</b>
-        ${inj?'<span class="mini" style="color:#ff8f6b">伤</span>':''}</label>`;
-    };
-    const pickRow = (p, side) => {
-      const arr = side==='give' ? tradeGivePicks : tradeGetPicks;
-      const on = arr.some(x=>LG.pickKey(x)===LG.pickKey(p));
-      return `<label class="trow"><input type="checkbox" data-pick-side="${side}" value="${LG.pickKey(p)}" ${on?'checked':''}>
-        <span class="nm">${p.year} ${p.round===1?'首轮':'次轮'}</span><span class="mini">${p.orig} · ${LG.PICK_PROTECTION_CN[p.protection||'none']}</span>
-        <span class="spacer"></span><span class="mini">选秀权</span><b>${LG.pickValueForTeam(S,p,otherProfile).toFixed(1)}</b></label>`;
-    };
-    let h = `<div class="mod-head"><h2>交易</h2><p>价值评估 + CBA 薪资配平 + 选秀权资产；你当前：${sh.statusCn} · 薪资 ${sh.payroll.toFixed(1)}M</p></div>
-      <div class="card"><div class="card-h"><b>交易构建器</b><span class="spacer"></span>
-      <span class="mini">对方：</span><select id="tradeTeam" class="sel">${others.map(a=>`<option value="${a}" ${a===tradeTeam?'selected':''}>${a} ${S.teams[a].cn}</option>`).join('')}</select></div>
-      <div class="trade-grid">
-        <div><div class="trade-h">送出（<span id="giveCount">${tradeGive.length+tradeGivePicks.length}</span> · <span id="giveSalary">${gs.toFixed(1)}M</span>）<span class="spacer"></span><b id="giveTotal">${gv.toFixed(1)}</b></div>${mine.map(p=>row(p,'give')).join('')}${myPicks.map(p=>pickRow(p,'give')).join('')}</div>
-        <div><div class="trade-h">得到（<span id="getCount">${tradeGet.length+tradeGetPicks.length}</span> · <span id="getSalary">${ts.toFixed(1)}M</span>）<span class="spacer"></span><b id="getTotal">${tvAll.toFixed(1)}</b></div>${theirs.map(p=>row(p,'get')).join('')}${theirPicks.map(p=>pickRow(p,'get')).join('')}</div>
-      </div>
-      <div class="trade-foot"><button class="btn ghost sm" id="tradeFinderBtn" type="button">交易搜索器</button><button class="btn ghost sm" id="tradeAiBtn" type="button">AI 交易提示</button><span class="spacer"></span>
-        <button class="btn ghost" id="tradeClear">清空</button><button class="btn" id="tradeGo">提议交易</button></div></div>`;
     const log = LG.tradeLog(S);
+    const redraw = () => renderMultiTradeInto(host);
 
     if(!multiTeamB || !S.teams[multiTeamB] || multiTeamB === S.user) multiTeamB = others[0];
-    if(!multiTeamC || !S.teams[multiTeamC] || multiTeamC === S.user || multiTeamC === multiTeamB) multiTeamC = others.find(a=>a!==multiTeamB);
-    if(multiTeamD && (!S.teams[multiTeamD] || mTeamsDup(multiTeamD))) multiTeamD = null;
+    if(!multiTeamC || !S.teams[multiTeamC] || multiTeamC === S.user || multiTeamC === multiTeamB) multiTeamC = others.find(a=>a!==multiTeamB) || others[0];
+    if(multiTeamD && (!S.teams[multiTeamD] || multiTeamD === S.user || multiTeamD === multiTeamB || multiTeamD === multiTeamC)) multiTeamD = null;
+
     const mTeams = [S.user, multiTeamB, multiTeamC].concat(multiTeamD ? [multiTeamD] : []);
-    function mTeamsDup(a){ return a === S.user || a === multiTeamB || a === multiTeamC; }
     const mAssets = [];
     mTeams.forEach(ab=>{
       (multiOut[ab]||[]).forEach(x=>{
@@ -5794,7 +6303,13 @@
         <span class="tag ${m.errors.length?'def':''}">${m.errors.length?'需调整':'结构有效'}</span></div>`;
     });
     if(mPrev.errors.length) mSum += `<div class="mini" style="color:#ff8f6b;margin-top:4px">${mPrev.errors.slice(0,3).join('；')}</div>`;
-    h += `<div class="card" style="margin-top:14px"><div class="card-h"><b>多队交易工作台</b><span class="spacer"></span>
+
+    let h = `<div class="fo27-classic-head">${modHead('多队交易','你 + 2～3 支球队各自送出资产并指定接收方，逐队校验薪资与阵容')}</div>`;
+    h += `<div id="multiPane"></div>`;
+    host.innerHTML = h;
+    const P = host.querySelector('#multiPane');
+
+    let b = `<div class="card"><div class="card-h"><b>多队交易工作台</b><span class="spacer"></span>
       <span class="mini">球队 B：</span><select id="multiTeamB" class="sel">${others.map(a=>`<option value="${a}" ${a===multiTeamB?'selected':''}>${a} ${S.teams[a].cn}</option>`).join('')}</select>
       <span class="mini">球队 C：</span><select id="multiTeamC" class="sel">${others.filter(a=>a!==multiTeamB).map(a=>`<option value="${a}" ${a===multiTeamC?'selected':''}>${a} ${S.teams[a].cn}</option>`).join('')}</select>
       <span class="mini">球队 D：</span><select id="multiTeamD" class="sel"><option value="">不启用（三队）</option>${others.filter(a=>a!==multiTeamB&&a!==multiTeamC).map(a=>`<option value="${a}" ${a===multiTeamD?'selected':''}>${a} ${S.teams[a].cn}</option>`).join('')}</select></div>
@@ -5804,120 +6319,55 @@
       <div class="trade-foot"><details class="trade-tip"><summary>估值规则</summary><div class="trade-tip-body">每支 AI 球队独立评估得到/送出价值；你的球队不被 AI 拒绝。选秀权按年份/轮次/保护估值。</div></details><span class="spacer"></span>
         <button class="btn ghost" id="multiClear">清空</button><button class="btn" id="multiGo">提交多队交易</button></div></div>`;
 
-    h += `<div class="two" style="margin-top:14px"><div class="card"><div class="card-h"><b>我的交易货架</b></div><div class="panel">`;
+    b += `<div class="two" style="margin-top:14px"><div class="card"><div class="card-h"><b>我的交易货架</b></div><div class="panel">`;
     mine.slice(0,12).forEach(p=>{
       const on = (S.tradeBlock.mine||[]).includes(p.n);
-      h += `<div class="rowline"><span class="nm">${p.n}</span><span class="mini">${p.o}</span><button class="chip ${on?'sel':''}" data-block="${p.n}">${on?'撤下':'放上货架'}</button></div>`;
+      b += `<div class="rowline"><span class="nm">${p.n}</span><span class="mini">${p.o}</span><button class="chip ${on?'sel':''}" data-block="${p.n}">${on?'撤下':'放上货架'}</button></div>`;
     });
-    h += `</div></div><div class="card"><div class="card-h"><b>选秀权保护</b><span class="spacer"></span><span class="mini">保护签落在范围内归原队</span></div><div class="panel">`;
+    b += `</div></div><div class="card"><div class="card-h"><b>选秀权保护</b><span class="spacer"></span><span class="mini">保护签落在范围内归原队</span></div><div class="panel">`;
     myPicks.slice(0,8).forEach(p=>{
-      h += `<div class="rowline"><span class="nm">${p.year} ${p.round===1?'首轮':'次轮'} <span class="mini">${p.orig}</span></span>
+      b += `<div class="rowline"><span class="nm">${p.year} ${p.round===1?'首轮':'次轮'} <span class="mini">${p.orig}</span></span>
         <select class="sel" data-prot="${LG.pickKey(p)}">${Object.keys(LG.PICK_PROTECTIONS).map(k=>`<option value="${k}" ${ (p.protection||'none')===k?'selected':''}>${LG.PICK_PROTECTION_CN[k]}</option>`).join('')}</select></div>`;
     });
-    h += `</div></div></div>`;
+    b += `</div></div></div>`;
     if((S.tradeExceptions||[]).length){
-      h += `<div class="card" style="margin-top:14px"><div class="card-h"><b>交易特例</b></div><div class="panel">${LG.expiringTradeExceptions(S).map(x=>`<div class="rowline"><span class="nm">${x.amount}M 交易特例</span><span class="mini">S${x.expires} 前有效</span></div>`).join('')}</div></div>`;
+      b += `<div class="card" style="margin-top:14px"><div class="card-h"><b>交易特例</b></div><div class="panel">${LG.expiringTradeExceptions(S).map(x=>`<div class="rowline"><span class="nm">${x.amount}M 交易特例</span><span class="mini">${LG.yearLabelFor(S, x.expires)} 前有效</span></div>`).join('')}</div></div>`;
     }
     const mlog = LG.multiTradeLog(S);
     if(mlog.length){
-      h += `<div class="card" style="margin-top:14px"><div class="card-h"><b>多队交易记录</b><span class="spacer"></span><span class="mini">最近 ${mlog.length} 笔</span></div>
+      b += `<div class="card" style="margin-top:14px"><div class="card-h"><b>多队交易记录</b><span class="spacer"></span><span class="mini">最近 ${mlog.length} 笔</span></div>
         <table class="st2"><thead><tr><th>赛季</th><th>日</th><th class="nm">球队</th><th class="nm">结果</th></tr></thead><tbody>`;
-      mlog.forEach(x=>{ h += `<tr><td>S${x.season}</td><td>${x.day}</td><td class="nm">${(x.teams||[]).join(' / ')}</td><td class="mini">${x.summary||''}<br>${(x.assets||[]).join('、')}</td></tr>`; });
-      h += `</tbody></table></div>`;
+      mlog.forEach(x=>{ b += `<tr><td>${LG.yearLabelFor(S, x.season)}</td><td>${x.day}</td><td class="nm">${(x.teams||[]).join(' / ')}</td><td class="mini">${x.summary||''}<br>${(x.assets||[]).join('、')}</td></tr>`; });
+      b += `</tbody></table></div>`;
     }
-    h += `<div class="card" style="margin-top:14px"><div class="card-h"><b>交易记录</b><span class="spacer"></span><span class="mini">最近 40 条 · 含 AI 球队互相交易</span></div>`;
-    if(!log.length) h += `<div class="empty">还没有交易。试试用替补换对方一个位置更合适的球员。</div>`;
+    b += `<div class="card" style="margin-top:14px"><div class="card-h"><b>交易记录</b><span class="spacer"></span><span class="mini">最近 40 条 · 含 AI 球队互相交易</span></div>`;
+    if(!log.length) b += `<div class="empty">还没有交易。试试用替补换对方一个位置更合适的球员。</div>`;
     else {
-      h += `<table class="st2"><thead><tr><th>赛季</th><th>日</th><th class="nm">球员</th><th>从</th><th>到</th></tr></thead><tbody>`;
-      log.forEach(t=>{ h += `<tr><td>S${t.season}</td><td>${t.day}</td><td class="nm">${t.pick||t.n}</td><td>${t.from}</td><td>${t.to}</td></tr>`; });
-      h += `</tbody></table>`;
+      b += `<table class="st2"><thead><tr><th>赛季</th><th>日</th><th class="nm">球员</th><th>从</th><th>到</th></tr></thead><tbody>`;
+      log.forEach(t=>{ b += `<tr><td>${LG.yearLabelFor(S, t.season)}</td><td>${t.day}</td><td class="nm">${t.pick||t.n}</td><td>${t.from}</td><td>${t.to}</td></tr>`; });
+      b += `</tbody></table>`;
     }
-    h += `</div>`;
-    $('tradeBody').innerHTML = h;
-    $('tradeTeam').onchange = e => { tradeTeam = e.target.value; tradeGive = []; tradeGet = []; tradeGivePicks = []; tradeGetPicks = []; renderTrade(); };
-    if($('tradeFinderBtn')) $('tradeFinderBtn').onclick = openTradeFinder;
-    if($('tradeAiBtn')) $('tradeAiBtn').onclick = ()=>{ $('tradeAiPanel').classList.remove('hidden'); };
-    const refresh = () => {
-      const gg = mine.filter(p=>tradeGive.includes(p.n)).reduce((a,p)=>a+LG.tradeValueFor(S,p,otherProfile),0) + tradeGivePicks.reduce((a,p)=>a+LG.pickValueForTeam(S,p,otherProfile),0);
-      const tt = theirs.filter(p=>tradeGet.includes(p.n)).reduce((a,p)=>a+LG.tradeValueFor(S,p,otherProfile),0) + tradeGetPicks.reduce((a,p)=>a+LG.pickValueForTeam(S,p,otherProfile),0);
-      const gs2 = mine.filter(p=>tradeGive.includes(p.n)).reduce((a,p)=>a+LG.contractSalary(S,p),0);
-      const ts2 = theirs.filter(p=>tradeGet.includes(p.n)).reduce((a,p)=>a+LG.contractSalary(S,p),0);
-      $('giveCount').textContent = tradeGive.length+tradeGivePicks.length; $('getCount').textContent = tradeGet.length+tradeGetPicks.length;
-      $('giveTotal').textContent = gg.toFixed(1); $('getTotal').textContent = tt.toFixed(1);
-      $('giveSalary').textContent = gs2.toFixed(1)+'M'; $('getSalary').textContent = ts2.toFixed(1)+'M';
-    };
-    $('tradeBody').querySelectorAll('input[data-side]').forEach(cb=>{
-      cb.onchange = () => {
-        const arr = cb.dataset.side==='give' ? tradeGive : tradeGet;
-        const i = arr.indexOf(cb.value);
-        if(cb.checked && i<0) arr.push(cb.value);
-        if(!cb.checked && i>=0) arr.splice(i,1);
-        refresh();
-      };
-    });
-    $('tradeBody').querySelectorAll('input[data-pick-side]').forEach(cb=>{
-      cb.onchange = () => {
-        const side = cb.dataset.pickSide;
-        const arr = side==='give' ? tradeGivePicks : tradeGetPicks;
-        const pool = (S.picks||[]);
-        const pk = pool.find(p=>LG.pickKey(p)===cb.value);
-        if(!pk) return;
-        const i = arr.findIndex(x=>LG.pickKey(x)===cb.value);
-        if(cb.checked && i<0) arr.push(pk);
-        if(!cb.checked && i>=0) arr.splice(i,1);
-        refresh();
-      };
-    });
-    const TB = $('tradeBody');
-    TB.querySelectorAll('[data-block]').forEach(b=>{
-      b.onclick = ()=>{ const r = LG.toggleTradeBlock(S,b.dataset.block); afterAction(r.msg); };
-    });
-    TB.querySelectorAll('[data-prot]').forEach(sel=>{
-      sel.onchange = ()=>{
-        const pk = (S.picks||[]).find(p=>LG.pickKey(p)===sel.dataset.prot);
-        if(!pk) return;
-        const r = LG.setPickProtection(S, pk.year, pk.round, pk.orig, sel.value);
-        afterAction(r.msg);
-      };
-    });
-    TB.querySelectorAll('[data-mcheck]').forEach(cb=>{
-      cb.onchange = ()=>{
-        const ab = cb.dataset.mteam, kind = cb.dataset.mkind, key = decodeURIComponent(cb.dataset.mkey);
-        let arr = multiOut[ab] || [];
-        const i = arr.findIndex(x=>x.kind===kind && x.key===key);
-        if(cb.checked && i<0) arr.push({kind:kind, key:key, to:mTeams.find(x=>x!==ab)});
-        if(!cb.checked && i>=0) arr.splice(i,1);
-        multiOut[ab] = arr;
-        renderTrade();
-      };
-    });
-    TB.querySelectorAll('[data-mto]').forEach(sel=>{
-      sel.onchange = ()=>{
-        const ab = sel.dataset.mteam, kind = sel.dataset.mkind, key = decodeURIComponent(sel.dataset.mkey);
-        const arr = multiOut[ab] || [];
-        const e = arr.find(x=>x.kind===kind && x.key===key);
-        if(e) e.to = sel.value;
-        renderTrade();
-      };
-    });
-    $('multiTeamB').onchange = e=>{
+    b += `</div>`;
+    P.innerHTML = b;
+
+    P.querySelector('#multiTeamB').onchange = e=>{
       multiTeamB = e.target.value;
-      if(multiTeamC === multiTeamB) multiTeamC = others.find(a=>a!==multiTeamB);
+      if(multiTeamC === multiTeamB) multiTeamC = others.find(a=>a!==multiTeamB) || others[0];
       if(multiTeamD === multiTeamB) multiTeamD = null;
-      multiOut = {}; renderTrade();
+      multiOut = {}; redraw();
     };
-    $('multiTeamC').onchange = e=>{
+    P.querySelector('#multiTeamC').onchange = e=>{
       multiTeamC = e.target.value;
-      if(multiTeamC === multiTeamB) multiTeamB = others.find(a=>a!==multiTeamC);
+      if(multiTeamC === multiTeamB) multiTeamB = others.find(a=>a!==multiTeamC) || others[0];
       if(multiTeamD === multiTeamC) multiTeamD = null;
-      multiOut = {}; renderTrade();
+      multiOut = {}; redraw();
     };
-    $('multiTeamD').onchange = e=>{
+    P.querySelector('#multiTeamD').onchange = e=>{
       multiTeamD = e.target.value || null;
-      multiOut = {}; renderTrade();
+      multiOut = {}; redraw();
     };
-    $('multiClear').onclick = ()=>{ multiOut = {}; renderTrade(); };
-    $('multiGo').onclick = ()=>{
+    P.querySelector('#multiClear').onclick = ()=>{ multiOut = {}; redraw(); };
+    P.querySelector('#multiGo').onclick = ()=>{
       const teams = [S.user, multiTeamB, multiTeamC].concat(multiTeamD ? [multiTeamD] : []);
       const assets = [];
       teams.forEach(ab=>{
@@ -5931,14 +6381,39 @@
       });
       const r = LG.multiTradeProposal(S, teams, assets);
       toast(r.msg);
-      if(r.ok){ saveGame(); multiOut = {}; renderTrade(); moneyTag(); }
+      if(r.ok){ multiOut = {}; afterAction(r.msg); moneyTag(); }
     };
-    $('tradeClear').onclick = ()=>{ tradeGive=[]; tradeGet=[]; tradeGivePicks=[]; tradeGetPicks=[]; renderTrade(); };
-    $('tradeGo').onclick = ()=>{
-      const r = LG.tradeProposal(S, tradeTeam, tradeGive.concat(tradeGivePicks), tradeGet.concat(tradeGetPicks));
-      toast(r.msg);
-      if(r.ok){ saveGame(); tradeGive=[]; tradeGet=[]; tradeGivePicks=[]; tradeGetPicks=[]; multiOut={}; renderTrade(); moneyTag(); }
-    };
+    P.querySelectorAll('[data-block]').forEach(b2=>{
+      b2.onclick = ()=>{ const r = LG.toggleTradeBlock(S,b2.dataset.block); afterAction(r.msg); };
+    });
+    P.querySelectorAll('[data-prot]').forEach(sel=>{
+      sel.onchange = ()=>{
+        const pk = (S.picks||[]).find(p=>LG.pickKey(p)===sel.dataset.prot);
+        if(!pk) return;
+        const r = LG.setPickProtection(S, pk.year, pk.round, pk.orig, sel.value);
+        afterAction(r.msg);
+      };
+    });
+    P.querySelectorAll('[data-mcheck]').forEach(cb=>{
+      cb.onchange = ()=>{
+        const ab = cb.dataset.mteam, kind = cb.dataset.mkind, key = decodeURIComponent(cb.dataset.mkey);
+        let arr = multiOut[ab] || [];
+        const i = arr.findIndex(x=>x.kind===kind && x.key===key);
+        if(cb.checked && i<0) arr.push({kind:kind, key:key, to:mTeams.find(x=>x!==ab)});
+        if(!cb.checked && i>=0) arr.splice(i,1);
+        multiOut[ab] = arr;
+        redraw();
+      };
+    });
+    P.querySelectorAll('[data-mto]').forEach(sel=>{
+      sel.onchange = ()=>{
+        const ab = sel.dataset.mteam, kind = sel.dataset.mkind, key = decodeURIComponent(sel.dataset.mkey);
+        const arr = multiOut[ab] || [];
+        const e = arr.find(x=>x.kind===kind && x.key===key);
+        if(e) e.to = sel.value;
+        redraw();
+      };
+    });
   }
 
   /* ================= 选秀 / 自由市场 ================= */
@@ -6082,7 +6557,7 @@
     h += `<div class="card"><div class="card-h"><b>${S.phase==='offseason'?'选秀待开始':'下届选秀预览'}</b><span class="spacer"></span><span class="mini">${dp?dp.year+' 届 · '+dp.label+' · 现实 '+dp.realCount+' / 动态 '+dp.generatedCount:'—'}</span></div>
       <div class="panel" style="font-size:12px;color:#a9b6c9;line-height:1.8">
         你的选秀权：${sh.picks.map(p=>p.year+' '+p.round+'轮').join('、')||'—'}。${S.phase==='offseason'?'点击开始选秀，AI 会按战绩与乐透顺序选人。':'赛季结束后进入休赛期，才能正式开始选秀。'}
-        ${dp ? `<br>名单来源：${dp.sourceLabel}${dp.source==='future' ? '；2027 年及以后按 1984–2026 真实选秀的逐顺位平均能力生成。' : '；现实球员优先使用 roster_2k27.js 评分，名单缺口按顺位动态补齐。'}` : ''}
+        ${dp ? `<br>名单来源：${dp.sourceLabel}${dp.source==='future' ? '；2027 年及以后按 1984–2026 真实选秀的逐顺位平均能力生成。' : '；现实球员优先使用现役名单评分，名单缺口按顺位动态补齐。'}` : ''}
       </div>
       <div class="btnrow" style="padding:0 14px 14px">
         <button class="btn" id="draftStart" ${S.phase==='offseason'?'':'disabled'}>手动选秀</button>
@@ -6339,7 +6814,7 @@
     const attrHtml = attrs.map(([k,v])=>`<div class="fa-nego-attr"><span><em>${k}</em><b>${v==null?'—':v}</b></span><div class="fa-nego-meter"><i style="width:${Math.max(0,Math.min(100,v||0))}%"></i></div></div>`).join('');
     const badge = p.statusLabel || faReasonText(p);
     const capLine = room.ok ? `可用 ${room.how}${room.maxSalary?`（上限 ${room.maxSalary.toFixed(1)}M）`:''}` : room.msg;
-    const sourceNote = p.faReason==='intl' ? '2K 国际队初始名单' : p.faReason==='released' ? `被 ${p.formerTeam||'原队'} 裁掉` : p.faReason==='undrafted' ? '选秀落选' : `上一份合同到期，母队 ${p.formerTeam||'—'}`;
+    const sourceNote = p.faReason==='intl' ? '国际队初始名单' : p.faReason==='released' ? `被 ${p.formerTeam||'原队'} 裁掉` : p.faReason==='undrafted' ? '选秀落选' : `上一份合同到期，母队 ${p.formerTeam||'—'}`;
     $('faNegoBody').innerHTML = `
       <div class="fa-nego-hero">
         ${faAvatarHtml(p,'fa-nego-portrait')}
@@ -6602,7 +7077,7 @@
     const hist = S.history || [];
     let titles = hist.filter(x=>x.champion===S.user).length;
     let h = `<div class="mod-head"><h2>历史</h2><p>历届冠军、你的战绩与目标达成</p></div>
-      <div class="kpis"><div class="kpi"><span>已打赛季</span><b>${hist.length}</b><small>当前第 ${S.season} 季</small></div>
+      <div class="kpis"><div class="kpi"><span>已打赛季</span><b>${hist.length}</b><small>当前 ${LG.seasonLabel(S)} 赛季</small></div>
       <div class="kpi"><span>总冠军</span><b>${titles}</b><small>${titles?'王朝已立':'还在追第一冠'}</small></div>
       <div class="kpi"><span>队史季后赛</span><b>${hist.filter(x=>x.poMet).length}</b><small>完成季后赛目标次数</small></div></div>`;
     h += `<div class="card"><div class="card-h"><b>赛季记录</b><span class="spacer"></span><span class="mini">只保留结算过的赛季</span></div>`;
@@ -6610,7 +7085,7 @@
     else {
       h += `<table class="st2"><thead><tr><th>赛季</th><th class="nm">总冠军</th><th class="nm">我的球队</th><th>战绩</th><th>MVP</th><th>目标</th><th>结果</th></tr></thead><tbody>`;
       hist.slice().reverse().forEach(x=>{
-        h += `<tr><td>S${x.season}</td><td class="nm">${x.champion||'—'}</td><td class="nm">${x.user}</td><td>${x.uw}-${x.ul}</td><td>${x.mvp||'—'}</td>
+        h += `<tr><td>${LG.yearLabelFor(S, x.season)}</td><td class="nm">${x.champion||'—'}</td><td class="nm">${x.user}</td><td>${x.uw}-${x.ul}</td><td>${x.mvp||'—'}</td>
           <td>${x.goalWins} 胜</td><td>${x.winsMet?'<span style="color:#7ee2a8">达标</span>':'<span style="color:#ff8f6b">未达标</span>'}${x.poMet?' · 季后赛达标':' · 季后赛未达标'}</td></tr>`;
       });
       h += `</tbody></table>`;
@@ -6662,9 +7137,25 @@
     if(load){ loadCareer(load.dataset.loadSave); return; }
     const del = e.target.closest('[data-del-save]');
     if(del){
-      if(!confirm('删除这个存档？删除后无法恢复。')) return;
       const id = del.dataset.delSave;
-      if(LG.deleteSlot(id)){ toast('存档已删除'); renderSaveList(); renderStart(); }
+      const slotKey = 'nba_league_slot_v2_' + id;
+      let rawSnap = null, idxSnap = null;
+      try { rawSnap = localStorage.getItem(slotKey); idxSnap = localStorage.getItem('nba_league_slots_v2'); } catch(err){}
+      if(!confirm('删除这个存档？8 秒内可撤销。')) return;
+      if(LG.deleteSlot(id)){
+        toast('存档已删除');
+        renderSaveList(); renderStart();
+        if(rawSnap && window.muUndo){
+          window.muUndo('已删除存档 · 可撤销', ()=>{
+            try{
+              localStorage.setItem(slotKey, rawSnap);
+              if(idxSnap) localStorage.setItem('nba_league_slots_v2', idxSnap);
+            } catch(err){ toast('撤销失败：存储空间不足'); return; }
+            renderSaveList(); renderStart();
+            toast('已恢复存档');
+          });
+        }
+      }
       else toast('删除失败');
     }
   };
@@ -6724,6 +7215,54 @@
     $('btnSave').disabled = true;
     view('vStart');
   }
+
+  /* ---------- 竖屏手机 UI 初始化（测试版） ---------- */
+  (function muBoot(){
+    const pref = muPref(MU_PREF_KEY);
+    const auto = pref == null ? window.innerWidth <= 820 : pref === '1';
+    muSetOn(auto, false);
+    muSetLefty(muPref(MU_LEFTY_KEY) === '1', false);
+    const bar = $('muTabbar');
+    if(bar){
+      bar.addEventListener('click', e=>{
+        const b = e.target.closest('button[data-mu]');
+        if(!b) return;
+        muGo(b.dataset.mu);
+      });
+    }
+    const fireMu = (id)=>{ const el = id && $(id); if(el && !el.disabled) el.click(); else toast('当前没有可执行的比赛操作'); };
+    const abWatch = $('muAbWatch'), abSim = $('muAbSim'), abMain = $('muAbMain');
+    if(abWatch) abWatch.onclick = ()=>fireMu(abWatch.dataset.muTarget);
+    if(abSim) abSim.onclick = ()=>fireMu(abSim.dataset.muTarget);
+    if(abMain) abMain.onclick = ()=>fireMu(abMain.dataset.muTarget);
+    const undoBtn = $('muUndoBtn');
+    if(undoBtn) undoBtn.addEventListener('click', ()=>{});
+    const sheet = $('muMore');
+    if(sheet){
+      sheet.addEventListener('click', e=>{ if(e.target.closest('[data-mu-close]')) muOpenMore(false); });
+    }
+    // 浮层打开 / 关闭（虚拟播报、交易搜索器、AI 报价、退役、存档面板）时，刷新主按钮显隐
+    MU_OVERLAYS.forEach(id=>{
+      const el=$(id); if(!el) return;
+      new MutationObserver(()=>muSync()).observe(el,{attributes:true,attributeFilter:['class']});
+    });
+    const lefty = $('muLefty');
+    if(lefty) lefty.onclick = ()=>muSetLefty(!document.body.classList.contains('mu-lefty'));
+    const style = $('muStyle');
+    if(style) style.onclick = ()=>muSetOn(!muIsOn());
+    const muSave = $('muSave');
+    if(muSave) muSave.onclick = ()=>{ muOpenMore(false); const b = $('btnSave'); if(b && !b.disabled) b.click(); else toast('当前无法保存'); };
+    const muQuit = $('muQuit');
+    if(muQuit) muQuit.onclick = ()=>{ muOpenMore(false); const b = $('btnQuit'); if(b) b.click(); };
+    // 行政办公室侧栏切页时，同步底部 Tab 高亮
+    document.addEventListener('click', e=>{
+      const nav = e.target.closest && e.target.closest('[data-fo27-page]');
+      if(!nav) return;
+      window.__muOfficePage = nav.dataset.fo27Page;
+      setTimeout(()=>{ if(document.body.classList.contains('mu-mobile')) muSync('vOffice'); }, 40);
+    }, true);
+    window.addEventListener('resize', ()=>{ if(muIsOn()) document.body.classList.toggle('mu-frame', window.innerWidth > 820); });
+  })();
 })();
 </script>
 </body>

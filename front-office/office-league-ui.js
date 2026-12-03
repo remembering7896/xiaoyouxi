@@ -9,6 +9,18 @@
   var FO = root.FrontOffice;
   var fo = null;
   var ctx = { container: null, S: null, opts: null };
+  // 全联盟交易搜索器套用的报价：下次 render 时落到交易页的勾选状态
+  var pendingOffer = null;
+
+  /* 时代货币尺度：票价/预算/员工费用都跟着当前工资帽走，历史时代不再显示美元口径的现代数字 */
+  function mScale() { return FO.moneyScale ? FO.moneyScale(fo) : 1; }
+  function pScale() { return FO.priceScale ? FO.priceScale(fo) : 1; }
+  function money2(v) { return Math.round((Number(v) || 0) * 10) / 10; }
+  function staffFee() { return Math.max(0.1, money2(3 * mScale())); }
+  function ticketBand() {
+    var ps = pScale();
+    return { min: Math.max(1, Math.round(20 * ps)), max: Math.max(30, Math.round(150 * ps)) };
+  }
 
   var ui = {
     page: 'roster',
@@ -44,6 +56,7 @@
     { id: 'roster', label: '阵容名单', icon: '▤' },
     { id: 'classic', label: '经营', icon: '▦' },
     { id: 'trade', label: '交易', icon: '⇄' },
+    { id: 'multi', label: '多队交易', icon: '⇆' },
     { id: 'contracts', label: '合约与我的员工', icon: '✎' },
     { id: 'gm', label: '总经理', icon: '★' },
     { id: 'finance', label: '财务', icon: '▥' },
@@ -630,7 +643,7 @@
         level: b.level,
         origin: b.origin,
         name: m.cn,
-        desc: (b.origin === 'data' ? '2K 原始' : '按细项推导') + ' · ' + lm.cn + ' · ' + m.desc,
+        desc: (b.origin === 'data' ? '原始' : '按细项推导') + ' · ' + lm.cn + ' · ' + m.desc,
         cls: lm.level >= 4 ? 'hof' : lm.level === 3 ? 'gold' : lm.level === 2 ? 'silver' : 'bronze'
       };
     });
@@ -960,6 +973,15 @@
 
   /* ============================== 外壳 ============================== */
 
+  // 把赛季编号（1、2、3…）换算成真实年份区间（如 2026-27）；引擎不可用时退回 S 编号。
+  function seasonTag(seasonNum) {
+    var E = root.NBALeague;
+    if (ctx.S && E && typeof E.yearLabelFor === 'function') {
+      try { return E.yearLabelFor(ctx.S, seasonNum); } catch (e) { /* 回退 */ }
+    }
+    return 'S' + seasonNum;
+  }
+
   function render(container, S, opts) {
     ctx = { container: container, S: S, opts: opts || ctx.opts || {} };
     fo = ctx.opts.fo || (root.OfficeLeagueBridge && root.OfficeLeagueBridge.build(S));
@@ -972,6 +994,14 @@
       ui._foEra = eraKey;
     }
     if (ctx.opts.rosterOnly) ui.page = 'roster';
+    if (pendingOffer) {
+      ui.page = 'trade';
+      if (pendingOffer.team) ui.tradeTeam = pendingOffer.team;
+      ui.give = (pendingOffer.give || []).slice();
+      ui.get = (pendingOffer.get || []).slice();
+      ui.tradeResult = null;
+      pendingOffer = null;
+    }
     if (ctx.opts.initialPage) {
       ui.page = ctx.opts.initialPage;
       delete ctx.opts.initialPage;
@@ -981,6 +1011,10 @@
     if (ui.page === 'classic' && ctx.opts.mountClassic) {
       var classicHost = container.querySelector('[data-fo27-classic]');
       if (classicHost) ctx.opts.mountClassic(classicHost);
+    }
+    if (ui.page === 'multi' && ctx.opts.mountMultiTrade) {
+      var multiHost = container.querySelector('[data-fo27-multi]');
+      if (multiHost) ctx.opts.mountMultiTrade(multiHost);
     }
   }
 
@@ -1021,7 +1055,7 @@
     return '<aside class="fo27-side">' +
       '<div class="fo27-club">' + teamLogoBadge(fo.userTeam, 'fo27-crest') +
         '<div><b>' + esc(t ? t.city + t.name : fo.userTeam) + '</b>' +
-        '<span>第 ' + fo.season + ' 赛季 · ' + fo.record.wins + '-' + fo.record.losses + ' · 市场 ' + (t ? t.market.toFixed(1) : '—') + '</span></div></div>' +
+        '<span>' + seasonTag(fo.season) + ' 赛季 · ' + fo.record.wins + '-' + fo.record.losses + ' · 市场 ' + (t ? t.market.toFixed(1) : '—') + '</span></div></div>' +
       '<div class="fo27-side-label">行政办公室 / Front Office</div>' +
       '<nav class="fo27-menu" aria-label="行政办公室菜单">' + menu + '</nav>' +
       '<div class="fo27-side-stats">' +
@@ -1041,7 +1075,7 @@
     var crumbLabel = ui.editPlayer ? '球员修改' : p.label;
     return '<div class="fo27-top"><div class="fo27-crumb">MyNBA <i>/</i> 行政办公室 <i>/</i> <b>' + esc(crumbLabel) + '</b></div>' +
       '<div class="fo27-topmeta">' +
-        '<span>赛季 <b>' + fo.season + '</b></span>' +
+        '<span>赛季 <b>' + seasonTag(fo.season) + '</b></span>' +
         '<span>战绩 <b>' + fo.record.wins + '-' + fo.record.losses + '</b></span>' +
         '<span>薪资 <b>' + money(cap.payroll) + '</b></span>' +
         '<span>空间 <b class="' + (cap.space >= 0 ? 'fo27-ok' : 'fo27-no') + '">' + money(cap.space) + '</b></span>' +
@@ -1057,6 +1091,7 @@
       case 'roster': return pageRoster();
       case 'classic': return '<div class="fo27-classic-host" data-fo27-classic></div>';
       case 'trade': return pageTrade();
+      case 'multi': return '<div class="fo27-classic-host" data-fo27-multi></div>';
       case 'contracts': return pageContracts();
       case 'gm': return pageGM();
       case 'finance': return pageFinance();
@@ -1144,7 +1179,7 @@
     return '<div class="fo27-rz" style="--tc:' + teamColor(ui.rosterTeam) + '">' +
       '<div class="fo27-rz-teamline">' +
         teamLogoBadge(ui.rosterTeam, 'fo27-rz-teamcrest') +
-        '<div class="fo27-rz-teamname"><b>' + esc(teamFull) + '</b><span>第 ' + fo.season + ' 赛季 · ' + record + ' · ' + fullRoster.length + ' 人</span></div>' +
+        '<div class="fo27-rz-teamname"><b>' + esc(teamFull) + '</b><span>' + seasonTag(fo.season) + ' 赛季 · ' + record + ' · ' + fullRoster.length + ' 人</span></div>' +
         rosterTeamSwitch() +
         metaHtml +
         (ctx.opts && ctx.opts.rosterOnly ? '' : '<button class="fo27-btn sm" type="button" data-fo27-act="goto-trade">前往交易</button>') +
@@ -1283,7 +1318,7 @@
     var list = badgeList(p);
     var hasData = list.some(function (b) { return b.origin === 'data'; });
     var hasDerived = list.some(function (b) { return b.origin !== 'data'; });
-    var source = hasData && hasDerived ? '2K 数据 + 细项推导' : hasData ? '2K 原始数据' : '按细项推导';
+    var source = hasData && hasDerived ? '数据 + 细项推导' : hasData ? '原始数据' : '按细项推导';
     source += ' · 已参与模拟';
     var cards = list.map(function (b) {
       return '<div class="fo27-rz-badge ' + b.cls + '"><b>' + esc(b.name) + '</b><span>' + esc(b.desc) + '</span></div>';
@@ -1303,7 +1338,7 @@
           : '失去 ' + c.name;
         return '<div class="fo27-rz-badge-change"><span>' + esc(text) + '</span><em>' + esc(c.reason || '赛季结算') + '</em></div>';
       }).join('');
-      return '<div class="fo27-rz-badge-log"><div class="fo27-rz-badge-log-h"><b>第 ' + esc(r.season) + ' 季</b>' +
+      return '<div class="fo27-rz-badge-log"><div class="fo27-rz-badge-log-h"><b>' + seasonTag(r.season) + '</b>' +
         '<span>' + esc(phaseCn[r.phase] || r.phase || '结算') + ' · ' + (r.source === 'data' ? '原始徽章' : '推导徽章') + '</span></div>' +
         changes + '</div>';
     }).join('') : '<div class="fo27-rz-badge-empty">暂无跨赛季徽章变化。特训或赛季结算后，这里会记录升级/降级。</div>';
@@ -1357,12 +1392,15 @@
     var ratio = giveValue / Math.max(1, getValue);
 
     return pageHead('交易', 'TRADE · 价值 / 需求 / 薪资配平 / 阵容上限',
+      '<button class="fo27-btn" type="button" data-fo27-act="trade-finder">全联盟交易搜索器</button>' +
       '<button class="fo27-btn" type="button" data-fo27-act="goto-roster">查看名单</button>') +
       '<div class="fo27-trade">' +
         '<div class="fo27-panel flush"><div class="fo27-panel-h"><b>交易对象</b><span class="fo27-spacer"></span><span class="fo27-sub">' + otherTeams().length + ' 队</span></div>' +
           '<div class="fo27-form" style="padding:7px 8px"><label>对方球队<select data-fo27-change="team">' + teamOptions(ui.tradeTeam, true) + '</select></label></div>' +
           '<div class="fo27-team-list">' + teamRows + '</div></div>' +
         '<div class="fo27-assets">' +
+          '<div class="fo27-panel flush"><div class="fo27-panel-h"><b>球员搜索器</b><span class="fo27-spacer"></span><span class="fo27-sub">实时筛选两侧名单</span></div>' +
+            '<div class="fo27-form" style="padding:7px 8px"><input type="search" data-fo27-trade-search placeholder="输入球员姓名 / 位置，两侧名单同时过滤" style="width:100%;padding:7px 9px"></div></div>' +
           '<div class="fo27-panel flush"><div class="fo27-panel-h"><b>送出 · 我的资产</b><span class="fo27-spacer"></span><span class="fo27-sub">对方得到</span></div>' +
             '<div class="fo27-check-list">' + giveRows + '</div>' + pickStrip(fo.userTeam, '我的选秀权') + '</div>' +
           '<div class="fo27-panel flush"><div class="fo27-panel-h"><b>得到 · 对方资产</b><span class="fo27-spacer"></span><span class="fo27-sub">对方送出</span></div>' +
@@ -1404,14 +1442,26 @@
     var checked = arr.indexOf(p.n) >= 0;
     return '<label class="fo27-check"><input type="checkbox" data-fo27-check="' + side + '" data-name="' + esc(p.n) + '"' + (checked ? ' checked' : '') + '>' +
       '<span class="fo27-grow"><b>' + esc(p.n) + '</b><small>' + esc(p.p) + ' · ' + p.age + ' 岁 · ' + p.o.toFixed(0) + '</small></span>' +
-      '<em>' + money(p.contract.salary) + '<span>值 ' + FO.tradeValue(p, fo).toFixed(1) + '</span></em></label>';
+      '<em>' + money(p.contract.salary) + '</em></label>';
+  }
+
+  var TRADE_TALK = {
+    rob: ['你这是在打劫！', '把我们当慈善机构了？想都别想', '经理看完这份报价直接摔了电话', '这话术再练练，这是明抢啊'],
+    low: ['就这诚意？回去再加点筹码吧', '这笔买卖我们亏到姥姥家了，免谈', '这数字像是在侮辱我们的球探', '差点意思，太轻了'],
+    close: ['差一口气，再添点零头就聊得下去', '再加一个次轮签，这事今晚就能定', '就差一点点诚意了，改改再打过来'],
+    ok: ['成交！握手愉快', '痛快！就这么定了', '这笔双赢，签字吧', '好买卖，成交！']
+  };
+  function tradeTalkLocal(kind) {
+    var pool = TRADE_TALK[kind] || TRADE_TALK.low;
+    return pool[Math.floor(Math.random() * pool.length)];
   }
 
   function decisionHtml(d) {
     var cls = d.forced ? 'forced' : d.accepted ? 'ok' : 'no';
     var title = d.forced ? '强制完成' : d.accepted ? '对方接受' : '对方拒绝';
+    var talk = d.forced ? '' : '「' + tradeTalkLocal(d.accepted ? 'ok' : (d.score < d.threshold * 0.7 ? 'rob' : d.score < d.threshold * 0.95 ? 'low' : 'close')) + '」';
     return '<div class="fo27-decision ' + cls + '"><b>' + title + '</b>' +
-      '<span>' + (d.forced ? '已跳过价值、薪资和阵容校验' : '评分 ' + d.score.toFixed(2) + ' / 门槛 ' + d.threshold.toFixed(2) + ' · 接受率 ' + (d.probability * 100).toFixed(0) + '%') + '</span></div>' +
+      '<span>' + talk + (d.forced ? '已跳过价值、薪资和阵容校验' : '评分 ' + d.score.toFixed(2) + ' / 门槛 ' + d.threshold.toFixed(2) + ' · 接受率 ' + (d.probability * 100).toFixed(0) + '%') + '</span></div>' +
       d.reasons.map(function (r) { return '<div class="fo27-decision ' + cls + '" style="margin-top:4px;padding:5px 7px"><span>' + esc(r) + '</span></div>'; }).join('') +
       (d.forced ? '' : '<div class="fo27-sub" style="margin-top:5px">接收 ' + money(d.incomingSalary) + ' / 允许 ' + money(d.allowedSalary) + ' · 阵容 ' + (d.rosterOK ? '通过' : '失败') + '</div>');
   }
@@ -1453,7 +1503,7 @@
           staffMarketSection() +
         '</section>' +
         '<section class="fo27-contracts-section">' +
-          contractSectionHead('续约 / 球员合同', '2K27 架构 · 薪资 / 选项 / 伯德 / 截止日',
+          contractSectionHead('续约 / 球员合同', '薪资 / 选项 / 伯德 / 截止日',
             '<span class="fo27-chip gold">合同短于 1 年 ' + expiring + ' 人</span>' +
             '<span class="fo27-chip">薪资总额 ' + money(sh.payroll) + '</span>') +
           '<div class="fo27-contracts-grid">' +
@@ -1510,7 +1560,7 @@
       var contractText = vacant ? '岗位空缺 · 0M' : ((c.contract.years || 0) + ' 年 · ' + money(c.contract.salary));
       var actions = vacant
         ? '<div class="fo27-staff-actions"><button class="fo27-btn sm" type="button" data-fo27-act="goto-staff-market">去市场雇佣</button></div>'
-        : '<div class="fo27-staff-actions"><button class="fo27-btn ghost sm" type="button" data-fo27-act="renew-staff" data-staff="' + c.key + '"' + (fo.money < 3 ? ' disabled' : '') + '>续约 <em>3M</em></button>' +
+        : '<div class="fo27-staff-actions"><button class="fo27-btn ghost sm" type="button" data-fo27-act="renew-staff" data-staff="' + c.key + '"' + (fo.money < staffFee() ? ' disabled' : '') + '>续约 <em>' + staffFee() + 'M</em></button>' +
           '<button class="fo27-btn ghost sm danger" type="button" data-fo27-act="fire-staff" data-staff="' + c.key + '">解雇</button></div>';
       return '<article class="fo27-staff-card' + (vacant ? ' vacant' : '') + '">' +
         '<div class="fo27-staff-top"><span class="fo27-staff-avatar" style="--sc:' + c.color + '">' + c.icon + '</span>' +
@@ -1534,11 +1584,11 @@
         '<td>' + c.rating + '</td>' +
         '<td>' + money(c.salary) + ' / ' + (c.years || 2) + ' 年</td>' +
         '<td class="r"><button class="fo27-btn sm" type="button" data-fo27-act="hire-staff" data-id="' + esc(c.id) + '"' +
-          (occupied ? ' disabled title="岗位已有员工，请先解雇"' : (fo.money < 3 ? ' disabled title="资金不足，签约费 3M"' : '')) + '>' +
-          (occupied ? '岗位已满' : '雇佣 <em>3M</em>') + '</button></td></tr>';
+          (occupied ? ' disabled title="岗位已有员工，请先解雇"' : (fo.money < staffFee() ? ' disabled title="资金不足，签约费 ' + staffFee() + 'M"' : '')) + '>' +
+          (occupied ? '岗位已满' : '雇佣 <em>' + staffFee() + 'M</em>') + '</button></td></tr>';
     }).join('');
     return '<div class="fo27-staff-market" id="staffMarket">' +
-      '<div class="fo27-staff-market-h"><div><b>员工市场</b><small>每个岗位 2 名候选人 · 签约费 3M · 雇佣前需保证岗位空缺</small></div>' +
+      '<div class="fo27-staff-market-h"><div><b>员工市场</b><small>每个岗位 2 名候选人 · 签约费 ' + staffFee() + 'M · 雇佣前需保证岗位空缺</small></div>' +
       '<span class="fo27-chip gold">资金 ' + money(fo.money) + '</span></div>' +
       '<div class="fo27-staff-market-table"><table class="fo27-table tight"><thead><tr><th class="l">候选人 / 岗位</th><th>评分</th><th>薪资 / 年限</th><th class="r">操作</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
     '</div>';
@@ -1666,7 +1716,7 @@
         metric('总支出', money(f.expenses), 'fo27-warn') +
         metric('净收入', money(f.net), f.net >= 0 ? 'fo27-ok' : 'fo27-no') +
         metric('奢侈税', money(tax.bill), tax.bill ? 'fo27-no' : '') +
-        '<div class="fo27-ticket"><label>平均票价</label><input id="fo27Ticket" type="range" min="20" max="120" step="1" value="' + fo.finances.ticket + '"><b id="fo27TicketVal">$' + fo.finances.ticket + '</b></div>' +
+        '<div class="fo27-ticket"><label>平均票价</label><input id="fo27Ticket" type="range" min="' + ticketBand().min + '" max="' + ticketBand().max + '" step="1" value="' + fo.finances.ticket + '"><b id="fo27TicketVal">$' + fo.finances.ticket + '</b></div>' +
       '</div>' +
       '<div class="fo27-tabs">' +
         '<button type="button" class="' + (ui.financeTab === 'budget' ? 'on' : '') + '" data-fo27-finance="budget">预算</button>' +
@@ -1680,7 +1730,7 @@
     var rows = Object.keys(BUDGET_LABELS).map(function (k) {
       var item = BUDGET_LABELS[k];
       return '<div class="fo27-budget-row"><div><b>' + esc(item[0]) + '</b><small>' + esc(item[1]) + '</small></div>' +
-        '<input type="number" min="0" max="60" step="1" value="' + (budget[k] || 0) + '" data-fo27-budget="' + k + '">' +
+        '<input type="number" min="0" max="' + Math.max(1, Math.round(60 * mScale())) + '" step="1" value="' + (budget[k] || 0) + '" data-fo27-budget="' + k + '">' +
         '<em>' + money(budget[k] || 0) + '</em></div>';
     }).join('');
     var expenseRows = [
@@ -1727,7 +1777,7 @@
   function financeHistory() {
     var hist = (fo.finances.history || []).slice(0, 16);
     var rows = hist.length ? hist.map(function (h) {
-      return '<tr><td class="l">S' + h.season + (h.day === 999 ? ' · 结算' : ' · D' + h.day) + '</td><td class="l">' + esc(h.type || '主场') + '</td>' +
+      return '<tr><td class="l">' + seasonTag(h.season) + (h.day === 999 ? ' · 结算' : ' · D' + h.day) + '</td><td class="l">' + esc(h.type || '主场') + '</td>' +
         '<td>' + (h.attendance ? Number(h.attendance).toLocaleString() : '—') + '</td><td class="fo27-ok">' + money(h.revenue) + '</td><td class="fo27-warn">' + money(h.cost) + '</td>' +
         '<td class="' + (h.net >= 0 ? 'fo27-ok' : 'fo27-no') + '">' + money(h.net) + '</td></tr>';
     }).join('') : '<tr><td class="l" colspan="6"><span class="fo27-sub">还没有比赛或结算记录。</span></td></tr>';
@@ -1790,7 +1840,7 @@
     } else {
       var hist = (fo.rules.history || []).slice(0, 18);
       body = hist.length ? '<div class="fo27-table-wrap" style="max-height:calc(100vh - 330px)"><table class="fo27-table"><thead><tr><th class="l">赛季</th><th class="l">提案</th><th>赞成</th><th>反对</th><th class="l">结果</th></tr></thead><tbody>' +
-        hist.map(function (h) { return '<tr><td class="l">S' + h.season + '</td><td class="l">' + esc(h.title) + '</td><td class="fo27-ok">' + h.yes + '</td><td class="fo27-no">' + h.no + '</td><td class="l">' + chip(h.status === 'approved' ? '通过' : '否决', h.status === 'approved' ? 'green' : 'red') + '</td></tr>'; }).join('') +
+        hist.map(function (h) { return '<tr><td class="l">' + seasonTag(h.season) + '</td><td class="l">' + esc(h.title) + '</td><td class="fo27-ok">' + h.yes + '</td><td class="fo27-no">' + h.no + '</td><td class="l">' + chip(h.status === 'approved' ? '通过' : '否决', h.status === 'approved' ? 'green' : 'red') + '</td></tr>'; }).join('') +
         '</tbody></table></div>' : '<div class="fo27-empty">还没有表决记录。</div>';
     }
 
@@ -1809,7 +1859,7 @@
   function proposalHtml(p) {
     var status = p.status === 'pending' ? chip('待投票', 'orange') : p.status === 'approved' ? chip('已通过', 'green') : chip('已否决', 'red');
     var total = Math.max(1, p.votesFor + p.votesAgainst);
-    return '<div class="fo27-proposal"><div class="fo27-proposal-top">' + chip(p.categoryLabel, 'gold') + status + '<span class="fo27-sub">' + esc(p.id) + ' · S' + p.season + '</span></div>' +
+    return '<div class="fo27-proposal"><div class="fo27-proposal-top">' + chip(p.categoryLabel, 'gold') + status + '<span class="fo27-sub">' + esc(p.id) + ' · ' + seasonTag(p.season) + '</span></div>' +
       '<b>' + esc(p.title) + '</b><p>' + esc(p.desc) + '</p><div class="fo27-effect">' + esc(p.effect) + '</div>' +
       (p.status === 'pending' ?
         '<div class="fo27-form-actions"><button class="fo27-btn primary sm" type="button" data-fo27-act="vote-yes" data-id="' + esc(p.id) + '">投赞成</button>' +
@@ -1886,6 +1936,16 @@
     container.querySelectorAll('[data-fo27-team]').forEach(function (row) {
       row.onclick = function () { ui.tradeTeam = row.dataset.fo27Team; ui.get = []; ui.tradeResult = null; render(container, ctx.S, ctx.opts); };
     });
+    var tradeSearch = container.querySelector('[data-fo27-trade-search]');
+    if (tradeSearch) {
+      tradeSearch.oninput = function () {
+        var q = tradeSearch.value.trim().toLowerCase();
+        container.querySelectorAll('.fo27-check').forEach(function (row) {
+          var hit = !q || (row.textContent || '').toLowerCase().indexOf(q) >= 0;
+          row.style.display = hit ? '' : 'none';
+        });
+      };
+    }
     container.querySelectorAll('[data-fo27-city]').forEach(function (row) {
       row.onclick = function () {
         ui.city = row.dataset.fo27City;
@@ -1990,6 +2050,11 @@
       }
       ui.page = 'trade';
       render(ctx.container, ctx.S, ctx.opts);
+      return;
+    }
+    if (act === 'trade-finder') {
+      if (root.openTradeFinder) root.openTradeFinder();
+      else if (root.toast) root.toast('交易搜索器未加载');
       return;
     }
     if (act === 'goto-roster') {
@@ -2146,4 +2211,6 @@
   }
 
   root.OfficeLeagueUI = { render: render };
+  // 供 league.html 的交易搜索器调用：套用一笔报价并直接落到交易页
+  root.OfficeLeagueUI.applyTradeOffer = function (o) { pendingOffer = o || null; };
 })(typeof self !== 'undefined' ? self : this);

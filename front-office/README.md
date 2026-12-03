@@ -46,19 +46,20 @@ python -m http.server 8000
 http://localhost:8000/league.html
 ```
 
-## 7 页结构
+## 9 页结构
 
 | 页面 | 对应 2K27 资源 | 当前实现 |
 |---|---|---|
 | 阵容名单 | `myleagueteamdetails_main.iff` | 现代 30 队 / 历史按当时队数切换、位置筛选（左右箭头循环）、18 人名单、十项评级（内线/中投/三分/内外防/组织/篮板/运动/智商/潜力）、球员详情、36 项细项、三年成长投影 |
-| 交易 | `myleaguelandingtradeinfo.iff`、`threeteamtradescreen.iff` | 对方球队列表、双方资产、选秀权登记、薪资/硬帽/奢侈税空间条、价值比、需求匹配、薪资配平 |
-| 合约与我的员工 | `signcontract.iff`、`staffcarousel_main.iff` | 上半部分六类员工卡（总经理助理/CFO/主教练/助理主教练/首席球探/球队医生，排除老板与总经理）、评分/年限/薪资/当前效果/上限/续约/解雇 + 员工市场（每岗 2 名候选人、签约费 3M）；下半部分仅本队合同表（球员/评分/薪资/选项/合同/续约状态）与独立提前续约报价、伯德权、截止日、0.01M 年薪滑块、选项/NTC |
+| 交易 | `myleaguelandingtradeinfo.iff`、`threeteamtradescreen.iff` | 对方球队列表、双方资产、选秀权登记、薪资/硬帽/奢侈税空间条、价值比、需求匹配、薪资配平；页头「全联盟交易搜索器」调用 `league.html` 的 `openTradeFinder()`，套用后经 `OfficeLeagueUI.applyTradeOffer()` 落到本页勾选 |
+| 多队交易 | `threeteamtradescreen.iff` | 侧栏第 04 项，挂载 `league.html` 的 `renderMultiTradeInto()`：3–4 队工作台、逐队薪资/阵容校验、交易货架、选秀权保护、交易特例、多队交易记录与交易记录。原一级「交易」标签已删除 |
+| 合约与我的员工 | `signcontract.iff`、`staffcarousel_main.iff` | 上半部分六类员工卡（总经理助理/CFO/主教练/助理主教练/首席球探/球队医生，排除老板与总经理）、评分/年限/薪资/当前效果/上限/续约/解雇 + 员工市场（每岗 2 名候选人、签约费 `3×ms`）；下半部分仅本队合同表（球员/评分/薪资/选项/合同/续约状态）与独立提前续约报价、伯德权、截止日、0.01M 年薪滑块、选项/NTC |
 | 总经理 | `mynba_gmoverview.iff` | 老板信任、GM 属性、特长、XP、赛季目标；头部「增加经验 4 点」调用 `addGMXP(state,4)`，同步 `S.office.fo27.gm.xp` |
 | 财务 | `teamfinancesbudget/pricing/history.iff` | 预算 / 定价 / 历史三个子页：预算行可改、票价与上座、税阶、工资帽、赛季收支历史 |
 | 球队搬迁 | `myleagueteamrelocate.iff` | 城市/球馆、成本、收入提升、老板批准、报价预览 |
 | 联盟变更 | `myleagueruleschangeslist.iff`、`mynba_rulechange.iff` | 加权提案、30 队投票、23 票通过、待投票/表决记录 |
 
-菜单壳来自 `navigationmenu_mynbalanding.iff`；8 项菜单（7 个核心页 + `经营` 页）不是 8 个硬编码控件，而是 `mynba_generic_hub_select` 行模板按运行时菜单数据重复生成。
+菜单壳来自 `navigationmenu_mynbalanding.iff`；9 项菜单（8 个核心页 + `经营` 页）不是硬编码控件，而是 `mynba_generic_hub_select` 行模板按运行时菜单数据重复生成。`交易` 与 `多队交易` 两页都通过 `ctx.opts.mount...` 复用 `league.html` 的渲染函数，避免把交易逻辑复制两份。
 
 ## 版式
 
@@ -176,16 +177,24 @@ ask = fair \times ageF \times marketF \times trustF \times fitF
 
 ### 4. 财务与税
 
+**时代货币尺度（2026-11-30）**：以下公式里的美元常数都不是写死的现代数字，而是先乘一个时代系数再代入。以 2026-27 的 180M 工资帽为 1.0：
+
+\[
+ms = \frac{cap}{180},\qquad ps = \sqrt{ms}
+\]
+
+`ms` 走工资、运营成本、全国转播、差旅、员工薪资、部门预算、升级费、签约费、季后赛奖金；`ps` 走票价、人均餐饮/商品/停车、球馆造价与票价弹性基准。`moneyScale(state)` 优先读 `state.eraInfo.cap`（随赛季 `capScale` 增长），回退 `state.constants.cap`，所以同一存档跨赛季时经营数值会跟着工资帽一起涨；`priceScale(state)`、`finOf(state)` 同源导出，`FIN` 原始常量保持不变。
+
 上座率：
 
 \[
-attendance = 18000 \times clamp(0.72 + (rating-75)\times0.006 + (fans-50)\times0.002 + (market-5)\times0.012,\ 0.35,\ 1)
+attendance = fin.capacity \times clamp(0.72 + (rating-75)\times0.006 + (fans-50)\times0.002 + (market-5)\times0.012,\ 0.35,\ 1)
 \]
 
-再乘票价弹性：
+再乘票价弹性（基准票价 `85 \times ps`）：
 
 \[
-elasticity = 1 - \frac{\max(0, ticket-80)}{120}\times0.55
+elasticity = 1 - \frac{\max(0, ticket-80 \times ps)}{120 \times ps}\times0.55
 \]
 
 单场收入：
@@ -194,22 +203,26 @@ elasticity = 1 - \frac{\max(0, ticket-80)}{120}\times0.55
 game = \frac{attendance \times (ticket + concessions + merch + 0.35 \times parking)}{10^6}
 \]
 
+其中 `concessions = 12 \times ps`、`merch = 6 \times ps`、`parking = 30 \times ps`。
+
 赛季收入：
 
 \[
-revenue = game \times 41 + sponsorship + shared + 85 + playoffBonus
+revenue = game \times 41 + sponsorship + shared + 85 \times ms + playoffBonus
 \]
 
-- `sponsorship = market × 8 + rating × 0.3`
-- `shared = 55 + market × 2`
-- 全国转播 `85M`
-- 胜场 ≥45 时季后赛奖金 `10M`
+- `sponsorship = (market × 8 + rating × 0.3) × ms`
+- `shared = (55 + market × 2) × ms`
+- 全国转播 `85 \times ms`
+- 胜场 ≥45 时季后赛奖金 `10 \times ms`
 
 支出：
 
 \[
-expenses = payroll + staff + ops + 8 + tax
+expenses = payroll + staff + ops + 8 \times ms + tax
 \]
+
+`ops` 与部门预算同样按 `ms` 缩放。
 
 员工六类岗位：`assistantGM`、`cfo`、`coach`、`assistantCoach`、`chiefScout`、`doctor`。收入效率、球队实力、伤病恢复/受伤几率统一按：
 
@@ -229,7 +242,7 @@ team = \min(0.20,\ 0.12 \times pct(HC) + 0.08 \times pct(AC))
 recovery = 0.50 \times pct(doctor),\quad injury = 0.20 \times pct(doctor)
 \]
 
-`staff` 支出按六类岗位的当前薪资合计。`fireStaff()` 会把岗位写成 `{ vacant: true, name: '空缺', rating: 0, salary: 0 }`，`staffEffects()`、`teamRating()`、`seasonFinance()` 和 `advanceSeason()` 都按空岗 0 处理，不再回退默认 70 分；`hireStaff()` 只允许从 `staff.market` 雇佣空岗，签约费 3M，合同 2–4 年。`ensureStaffMarket()` 每个赛季为六个岗位各生成 2 名候选人；员工市场随 `S.staff.market` 存档。球员提前续约走独立的 `extensionCheck()` / `extensionAsk()` / `extensionOfferResult()`：`BirdYears ≥ 1`、合同剩 1–2 年、无待处理选项、未过 `CONTRACT_EXTENSION_DEADLINE` 才可报价；伯德球员最长 4 年、非伯德最长 3 年。接受后只写入待生效的 `extensionLength / extensionSalary / extensionOption / extensionNoTradeClause`，当前合同结束后由 `advanceContractYear()` 接续，不再复用自由市场 `negotiateFA()`；年薪数字框与 0.01M 精度滑块双向同步。默认值集中在 `office-model.js` 的 `CONTRACT_RULES`，属于按 IPA 字段做的等效实现，不是 IPA 原始数值。
+`staff` 支出按六类岗位的当前薪资合计。`fireStaff()` 会把岗位写成 `{ vacant: true, name: '空缺', rating: 0, salary: 0 }`，`staffEffects()`、`teamRating()`、`seasonFinance()` 和 `advanceSeason()` 都按空岗 0 处理，不再回退默认 70 分；`hireStaff()` 只允许从 `staff.market` 雇佣空岗，签约费 `3 \times ms`（1983 约 0.06M、1991 约 0.21M、2016 约 1.57M、2026 为 3M），合同 2–4 年，薪资按 `ms` 缩放；`renewStaff()` 每次涨薪 `0.4 \times ms`。`ensureStaffMarket()` 每个赛季为六个岗位各生成 2 名候选人，候选人薪资 `× ms`；员工市场随 `S.staff.market` 存档。球员提前续约走独立的 `extensionCheck()` / `extensionAsk()` / `extensionOfferResult()`：`BirdYears ≥ 1`、合同剩 1–2 年、无待处理选项、未过 `CONTRACT_EXTENSION_DEADLINE` 才可报价；伯德球员最长 4 年、非伯德最长 3 年。接受后只写入待生效的 `extensionLength / extensionSalary / extensionOption / extensionNoTradeClause`，当前合同结束后由 `advanceContractYear()` 接续，不再复用自由市场 `negotiateFA()`；年薪数字框与 0.01M 精度滑块双向同步。默认值集中在 `office-model.js` 的 `CONTRACT_RULES`，属于按 IPA 字段做的等效实现，不是 IPA 原始数值。城市/球馆搬迁造价 `× ps`，老板支持度改用 `(city.cost + stadium.cost) / 520` 的相对口径，不再被绝对美元数带偏。
 
 奢侈税阶梯：
 
@@ -239,7 +252,7 @@ recovery = 0.50 \times pct(doctor),\quad injury = 0.20 \times pct(doctor)
 | 第一土豪线 → 第二土豪线 | 2.5× |
 | 第二土豪线以上 | 3.5× |
 
-重复缴税再乘 `1.25`。当前常数：工资帽 `164.961M`、税线 `200.428M`、第一土豪线 `209.015M`、第二土豪线 `221.686M`、底薪 `1.35M`、顶薪 `57.736M`。
+重复缴税再乘 `1.25`。`CBA` 常数已更新到 2026-27 口径：工资帽 `180M`、税线 `204.9M`、第一土豪线 `213.6M`、第二土豪线 `226.1M`、底薪 `1.36M`、顶薪 `63M`、中产 `15.02M`、纳税人中产 `6.06M`、空间中产 `9.37M`。`initState(data, { cap })` 会按传入工资帽缩放整套常数、票价、人均消费、部门预算、员工薪资与初始资金；1983/1991 无奢侈税，`tax` 置 `null`，税项恒 0。
 
 ### 5. 规则提案权重
 
@@ -275,8 +288,8 @@ score = ownerTrust + (winPct-0.5)\times30 + (net \ge target ? 4 : -5) + (morale-
 
 ## 文件
 
-- `office-model.js`：纯逻辑，浏览器挂 `window.FrontOffice`，Node 可 `require`
-- `office-league-bridge.js`：当前 `NBALeague` 存档 `S` ↔ `FrontOffice` 状态的双向适配
+- `office-model.js`：纯逻辑，浏览器挂 `window.FrontOffice`，Node 可 `require`；导出 `moneyScale` / `priceScale` / `finOf` 供 league.js 与 UI 共用同一时代系数
+- `office-league-bridge.js`：当前 `NBALeague` 存档 `S` ↔ `FrontOffice` 状态的双向适配；`build()` 开头调用 `migrateMoneyScale()`，老存档按 `S.office.fo27.moneyScaleAt` 一次性迁移（缺省按现代基准，旧默认票价 50 换算到 85 刻度），随后按 `ms/at`、`ps/√at` 缩放员工薪资/合同/票价/预算
 - `player-photos.js`：本地球员姓名 → NBA 中国站头像文件映射
 - `era-player-photos.js`：按时代（1983/1991/2002/2010/2016）隔离的 2kAuction 球员头像映射
 - `office-league-ui.js`：嵌在 `league.html` 里的 7 页交互 + `经营` 页，复用 `S` 和 `afterAction()`；保留 `rosterOnly` 嵌入模式供调试/局部复用

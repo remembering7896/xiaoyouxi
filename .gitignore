@@ -1,0 +1,7 @@
+# 开发预览截图（非游戏运行必需）
+ui-preview/
+
+# 系统 / 临时文件
+Thumbs.db
+.DS_Store
+*.log

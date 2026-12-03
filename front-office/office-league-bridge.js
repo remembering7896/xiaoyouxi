@@ -18,6 +18,51 @@
     return null;
   }
 
+  /* 把存档里以「现代美元」记账的经营数值，按当前时代一次性换算到时代货币。
+   * - 工资/预算/运营成本按工资帽比例（线性）
+   * - 票价/人均消费按平方根
+   * 记录 S.office.moneyScaleAt，之后每年工资帽上涨时按差额比例同步上调。 */
+  function migrateMoneyScale(S, of, ms, ps) {
+    var at = Number(of.moneyScaleAt);
+    var legacy = !(at > 0);
+    if (legacy) at = 1; // 老存档按现代基准处理
+    var rm = ms / at, rp = ps / Math.sqrt(at);
+    // 老版本的默认票价是 50，新基准是 85；一次性换个刻度
+    if (legacy && of.pricing && of.pricing.ticket != null && num(of.pricing.ticket, 0) <= 60) {
+      of.pricing.ticket = Math.round(num(of.pricing.ticket, 50) * 1.7);
+    }
+    if (Math.abs(rm - 1) < 0.001 && Math.abs(rp - 1) < 0.001) { of.moneyScaleAt = ms; return; }
+    of.moneyScaleAt = ms;
+    var st = S.staff || {};
+    ['coach', 'assistantCoach', 'chiefScout', 'doctor', 'assistantGM', 'cfo'].forEach(function (k) {
+      var p = st[k];
+      if (p && p.salary != null) p.salary = round2(num(p.salary, 0) * rm);
+    });
+    if (st.assist) ['off', 'def', 'scout', 'fit'].forEach(function (k) {
+      var p = st.assist[k];
+      if (p && p.salary != null) p.salary = round2(num(p.salary, 0) * rm);
+    });
+    Object.keys(st.contracts || {}).forEach(function (k) {
+      var c = st.contracts[k];
+      if (c && c.salary != null) c.salary = round2(num(c.salary, 0) * rm);
+    });
+    if (of.pricing && of.pricing.ticket != null) {
+      // 换算后夹回本时代滑杆范围（20~150 × priceScale），避免老存档带着现代 $85 落在 1991 的第 22 档之外
+      var lo = Math.max(1, 20 * ps), hi = Math.max(lo + 1, 150 * ps);
+      of.pricing.ticket = Math.min(hi, Math.max(lo, Math.round(num(of.pricing.ticket, 50) * rp)));
+    }
+    var fin = (of.fo27 || {}).finances;
+    if (fin) {
+      if (fin.ticket != null) fin.ticket = Math.min(150 * ps, Math.max(Math.max(1, 20 * ps), Math.round(num(fin.ticket, 85) * rp)));
+      ['concessions', 'merch', 'parking'].forEach(function (k) {
+        if (fin[k] != null) fin[k] = round2(num(fin[k], 0) * rp);
+      });
+      Object.keys(fin.budget || {}).forEach(function (k) {
+        fin.budget[k] = round2(num(fin.budget[k], 0) * rm);
+      });
+    }
+  }
+
   function currentSourcePlayers(S) {
     // GAME_DATA.players 由 syncData 写回，但切换/新建存档后可能短暂落后于 S.assignments。
     // 这里以当前存档的 assignments 为准覆盖球队归属，避免办公室名单和存档对不上。
@@ -41,9 +86,14 @@
 
   function build(S) {
     if (!S) return null;
-    var of = S.office || {};
+    S.office = S.office || {};
+    var of = S.office;
     var saved = of.fo27 || {};
     var era = S.eraInfo || {};
+    var capRef = Number(era.cap) > 0 ? Number(era.cap) : 180;
+    var ms = capRef / 180, ps = Math.sqrt(ms);
+    migrateMoneyScale(S, of, ms, ps);
+    var sc = function (v) { return round2(v * ms); };
     var user = S.user;
     var state = {
       seed: S.seed || 20261128,
@@ -64,11 +114,11 @@
       },
       money: num(S.money, 0),
       finances: {
-        ticket: num((of.pricing || {}).ticket, 50),
-        concessions: 12,
-        merch: 6,
-        parking: 30,
-        budget: Object.assign({ operations: 20, training: 10, medical: 8, scouting: 6, marketing: 6, facilities: 8 }, (saved.finances || {}).budget || {}),
+        ticket: Math.round(num((of.pricing || {}).ticket, 85 * ps)),
+        concessions: round2(12 * ps),
+        merch: round2(6 * ps),
+        parking: round2(30 * ps),
+        budget: Object.assign({ operations: sc(20), training: sc(10), medical: sc(8), scouting: sc(6), marketing: sc(6), facilities: sc(8) }, (saved.finances || {}).budget || {}),
         revenue: Object.assign({ tickets: 0, concessions: 0, merch: 0, parking: 0, sponsorship: 0, nationalTV: 0, total: 0 }, (saved.finances || {}).revenue || {}),
         history: ((saved.finances || {}).history || []).slice(),
         lastGame: (saved.finances || {}).lastGame || null
@@ -76,26 +126,26 @@
       staff: (function () {
         var st = S.staff || {};
         var assist = st.assist || {};
-        var coach = Object.assign({ name: '主教练', off: 72, def: 72, dev: 72, salary: 5 }, st.coach || {});
+        var coach = Object.assign({ name: '主教练', off: 72, def: 72, dev: 72, salary: sc(5) }, st.coach || {});
         var off = assist.off || {};
         var def = assist.def || {};
         var assistant = Object.assign({
           name: off.name || def.name || '助理主教练',
           rating: num(off.rating, 72),
-          salary: num(off.salary, 2.4)
+          salary: num(off.salary, sc(2.4))
         }, st.assistantCoach || {});
         var chief = Object.assign({
           name: (assist.scout && assist.scout.name) || '首席球探',
           rating: num(assist.scout && assist.scout.rating, 72),
-          salary: num(assist.scout && assist.scout.salary, 2)
+          salary: num(assist.scout && assist.scout.salary, sc(2))
         }, st.chiefScout || {});
         var doctor = Object.assign({
           name: (assist.fit && assist.fit.name) || '球队医生',
           rating: num(assist.fit && assist.fit.rating, 72),
-          salary: num(assist.fit && assist.fit.salary, 1.8)
+          salary: num(assist.fit && assist.fit.salary, sc(1.8))
         }, st.doctor || {});
-        var agm = Object.assign({ name: '总经理助理', rating: 72, salary: 1.6 }, st.assistantGM || {});
-        var cfo = Object.assign({ name: '首席财务官', rating: 72, salary: 1.5 }, st.cfo || {});
+        var agm = Object.assign({ name: '总经理助理', rating: 72, salary: sc(1.6) }, st.assistantGM || {});
+        var cfo = Object.assign({ name: '首席财务官', rating: 72, salary: sc(1.5) }, st.cfo || {});
         var contracts = st.contracts || {};
         function contractOf(key, person) {
           if (person && person.vacant) return { salary: 0, years: 0 };

@@ -13,15 +13,15 @@
   /* ============================== 常量 ============================== */
 
   var CBA = {
-    cap: 164.961,
-    tax: 200.428,
-    firstApron: 209.015,
-    secondApron: 221.686,
-    minSalary: 1.35,
-    maxSalary: 57.736,
-    mle: 15.044,
-    taxpayerMle: 6.064,
-    roomMle: 9.366,
+    cap: 180,
+    tax: 204.9,
+    firstApron: 213.6,
+    secondApron: 226.1,
+    minSalary: 1.36,
+    maxSalary: 63,
+    mle: 15.02,
+    taxpayerMle: 6.06,
+    roomMle: 9.37,
     // 2K 名单含双向/训练营合同，实际会超过 NBA 的 15 人上限；
     // 这里按游戏名单规模放宽到 18，交易校验仍会拦住继续超员。
     rosterMax: 18,
@@ -167,6 +167,32 @@
     staffBase: 22
   };
 
+  /* 时代货币尺度：以 2026-27 的 180M 工资帽为 1.0。
+   * 工资、转播、差旅、运营预算、员工薪水按工资帽同比例（线性）缩放；
+   * 票价、人均餐饮/商品/停车、球馆造价按平方根缩放——更接近真实票价涨幅
+   * （1991 票价约为 2026 的 26%，而工资帽只有 7%，线性会把票价压到 $6）。 */
+  var BASE_CAP = 180;
+  function moneyScale(state) {
+    // 优先用 eraInfo.cap：它随赛季推进按 capScale 增长，经营数值才会跟着工资帽一起涨
+    var c = state && state.eraInfo && Number(state.eraInfo.cap);
+    if (!(c > 0)) c = state && state.constants && Number(state.constants.cap);
+    return (c > 0 ? c : BASE_CAP) / BASE_CAP;
+  }
+  function priceScale(state) { return Math.sqrt(moneyScale(state)); }
+  function finOf(state) {
+    var s = moneyScale(state), p = priceScale(state);
+    return {
+      capacity: FIN.capacity, homeGames: FIN.homeGames, carRatio: FIN.carRatio,
+      concessionsPerFan: round2(FIN.concessionsPerFan * p),
+      merchPerFan: round2(FIN.merchPerFan * p),
+      parkingPerCar: round2(FIN.parkingPerCar * p),
+      nationalTV: round1(FIN.nationalTV * s),
+      travel: round2(FIN.travel * s),
+      staffBase: round2(FIN.staffBase * s),
+      moneyScale: s, priceScale: p
+    };
+  }
+
   /* ============================== 工具 ============================== */
 
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
@@ -267,44 +293,54 @@
     opts = opts || {};
     var seed = opts.seed == null ? 20261128 : opts.seed;
     var rnd = rngFrom(seed);
+    var capRef = Number(opts.cap) > 0 ? Number(opts.cap) : CBA.cap;
+    var ms = capRef / BASE_CAP, ps = Math.sqrt(ms);
+    function sc(v) { return round2(v * ms); }
+    var constants = extend({}, CBA);
+    if (capRef !== CBA.cap) {
+      var ck = capRef / CBA.cap;
+      ['cap', 'tax', 'firstApron', 'secondApron', 'minSalary', 'maxSalary', 'mle', 'taxpayerMle', 'roomMle'].forEach(function (f) {
+        constants[f] = round2(CBA[f] * ck);
+      });
+    }
     var state = {
       seed: seed,
       season: 1,
       day: 1,
       userTeam: opts.team || 'ATL',
-      constants: extend({}, CBA),
+      constants: constants,
       contractRules: extend({}, CONTRACT_RULES),
       relocationScale: opts.relocationScale == null ? 1 : opts.relocationScale,
       teams: [],
       players: [],
       trust: { owner: 60, players: 60, agents: 55, fans: 55 },
-      money: 620,
+      money: sc(620),
       finances: {
-        ticket: 85,
-        concessions: FIN.concessionsPerFan,
-        merch: FIN.merchPerFan,
-        parking: FIN.parkingPerCar,
-        budget: { operations: 20, training: 10, medical: 8, scouting: 6, marketing: 6, facilities: 8 },
+        ticket: Math.round(85 * ps),
+        concessions: round2(FIN.concessionsPerFan * ps),
+        merch: round2(FIN.merchPerFan * ps),
+        parking: round2(FIN.parkingPerCar * ps),
+        budget: { operations: sc(20), training: sc(10), medical: sc(8), scouting: sc(6), marketing: sc(6), facilities: sc(8) },
         revenue: { tickets: 0, concessions: 0, merch: 0, parking: 0, sponsorship: 0, nationalTV: 0, total: 0 },
         history: [],
         lastGame: null
       },
       staff: {
-        coach: { name: '主教练', off: 72, def: 72, dev: 72, salary: 5.0 },
-        assistantCoach: { name: '助理主教练', rating: 72, salary: 2.4 },
-        chiefScout: { name: '首席球探', rating: 72, salary: 2.0 },
-        doctor: { name: '球队医生', rating: 72, salary: 1.8 },
-        assistantGM: { name: '总经理助理', rating: 72, salary: 1.6 },
-        cfo: { name: '首席财务官', rating: 72, salary: 1.5 },
-        scouts: [{ name: '首席球探', rating: 72, salary: 2.0 }],
-        trainer: { name: '医疗主管', rating: 72, salary: 1.8 },
+        coach: { name: '主教练', off: 72, def: 72, dev: 72, salary: sc(5.0) },
+        assistantCoach: { name: '助理主教练', rating: 72, salary: sc(2.4) },
+        chiefScout: { name: '首席球探', rating: 72, salary: sc(2.0) },
+        doctor: { name: '球队医生', rating: 72, salary: sc(1.8) },
+        assistantGM: { name: '总经理助理', rating: 72, salary: sc(1.6) },
+        cfo: { name: '首席财务官', rating: 72, salary: sc(1.5) },
+        scouts: [{ name: '首席球探', rating: 72, salary: sc(2.0) }],
+        trainer: { name: '医疗主管', rating: 72, salary: sc(1.8) },
         contracts: {
-          coach: { salary: 5.0, years: 3 },
-          assistantCoach: { salary: 2.4, years: 3 },
-          chiefScout: { salary: 2.0, years: 3 },
-          doctor: { salary: 1.8, years: 3 },
-          assistantGM: { salary: 1.6, years: 3 },
-          cfo: { salary: 1.5, years: 3 }
+          coach: { salary: sc(5.0), years: 3 },
+          assistantCoach: { salary: sc(2.4), years: 3 },
+          chiefScout: { salary: sc(2.0), years: 3 },
+          doctor: { salary: sc(1.8), years: 3 },
+          assistantGM: { salary: sc(1.6), years: 3 },
+          cfo: { salary: sc(1.5), years: 3 }
         }
       },
       rules: { proposals: [], history: [] },
@@ -497,6 +533,12 @@
 
   function fairSalary(p, state) {
     var c = state && state.constants ? state.constants : CBA;
+    // 优先用 league.js 的统一薪资模型（真实薪资 + 时代 OVR 曲线 + 年龄/潜力因子）
+    var LG = (typeof window !== 'undefined' && window.NBALeague) || (typeof NBALeague !== 'undefined' ? NBALeague : null);
+    if (LG && typeof LG.marketValueForEra === 'function' && state && state.era) {
+      var v = LG.marketValueForEra(state.era, p);
+      if (v > 0) return clamp(round2(v), c.minSalary, c.maxSalary);
+    }
     var base = c.minSalary + 0.003 * Math.pow(Math.max(0, p.o - 55), 2.6);
     var ageMod = p.age <= 23 ? 0.92 : p.age <= 27 ? 1.0 : p.age <= 31 ? 1.05 : p.age <= 34 ? 0.92 : 0.78;
     var potMod = 1 + Math.max(0, (p.pot || p.o) - p.o) * 0.008;
@@ -1208,7 +1250,7 @@
         var guard = 0;
         while (used[name] && guard++ < 8) name = STAFF_FIRST[Math.floor(rnd() * STAFF_FIRST.length)] + ' ' + STAFF_LAST[Math.floor(rnd() * STAFF_LAST.length)];
         used[name] = true;
-        var salary = round2(meta.base * (0.72 + (rating - 60) * 0.036));
+        var salary = round2(meta.base * (0.72 + (rating - 60) * 0.036) * moneyScale(state));
         var cand = {
           id: meta.key + '-' + state.season + '-' + i,
           role: meta.key,
@@ -1224,7 +1266,7 @@
           cand.def = clamp(rating + Math.floor(rnd() * 7) - 3, 55, 99);
           cand.dev = clamp(rating + Math.floor(rnd() * 7) - 3, 55, 99);
           cand.rating = Math.round((cand.off + cand.def + cand.dev) / 3);
-          cand.salary = round2(meta.base * (0.72 + (cand.rating - 60) * 0.036));
+          cand.salary = round2(meta.base * (0.72 + (cand.rating - 60) * 0.036) * moneyScale(state));
         }
         out.push(cand);
       }
@@ -1257,8 +1299,8 @@
     if (!meta) return { ok: false, msg: '未知员工岗位' };
     var current = staffPersonOf(state, cand.role);
     if (current && !current.vacant) return { ok: false, msg: meta.label + '岗位已有员工，请先解雇' };
-    var fee = 3;
-    if (state.money < fee) return { ok: false, msg: '资金不足，签约费需要 3M' };
+    var fee = round2(3 * moneyScale(state));
+    if (state.money < fee) return { ok: false, msg: '资金不足，签约费需要 ' + fee.toFixed(1) + 'M' };
     state.money = round2(state.money - fee);
     var person = {
       name: cand.name, rating: cand.rating, salary: cand.salary
@@ -1272,7 +1314,7 @@
     state.staff.contracts = state.staff.contracts || {};
     state.staff.contracts[cand.role] = { salary: cand.salary, years: cand.years || 2 };
     state.staff.market = (state.staff.market || []).filter(function (x) { return x && x.id !== id; });
-    addLog(state, '雇佣员工：' + cand.name + '（' + meta.label + '），签约费 3M，合同 ' + (cand.years || 2) + ' 年。');
+    addLog(state, '雇佣员工：' + cand.name + '（' + meta.label + '），签约费 ' + fee.toFixed(1) + 'M，合同 ' + (cand.years || 2) + ' 年。');
     return { ok: true, msg: '已雇佣 ' + cand.name, person: person, candidate: cand };
   }
 
@@ -1285,8 +1327,8 @@
     else if (state.staff[key]) person = state.staff[key];
     if (!person) return { ok: false, msg: '员工不存在' };
     if (person.vacant) return { ok: false, msg: '该岗位当前空缺，请先从员工市场雇佣' };
-    var cost = 3;
-    if (state.money < cost) return { ok: false, msg: '资金不足，员工续约需要 3M' };
+    var cost = round2(3 * moneyScale(state));
+    if (state.money < cost) return { ok: false, msg: '资金不足，员工续约需要 ' + cost.toFixed(1) + 'M' };
     state.money = round2(state.money - cost);
     if (person.off != null) {
       person.off = Math.min(99, Math.round(person.off + 1));
@@ -1295,7 +1337,7 @@
     } else {
       person.rating = Math.min(99, Math.round((person.rating || 70) + 1));
     }
-    person.salary = round2((person.salary || 1) + 0.4);
+    person.salary = round2((person.salary || 1) + 0.4 * moneyScale(state));
     state.staff.contracts = state.staff.contracts || {};
     var c = state.staff.contracts[key] || { salary: person.salary, years: 2 };
     c.salary = person.salary;
@@ -1308,25 +1350,29 @@
 
   /* ============================== 财务 / 税 ============================== */
 
-  function financeConstants() { return extend({}, FIN); }
+  function financeConstants(state) { return finOf(state || {}); }
 
   function attendanceEstimate(state, ticket) {
+    var fin = finOf(state);
     var team = teamOf(state, state.userTeam);
     var rating = teamRating(state, state.userTeam);
     var price = ticket == null ? state.finances.ticket : ticket;
     var base = 0.72 + (rating - 75) * 0.006 + (state.trust.fans - 50) * 0.002 + ((team ? team.market : 5.5) - 5) * 0.012;
-    var elasticity = 1 - Math.max(0, price - 80) / 120 * 0.55;
-    return clamp(Math.round(FIN.capacity * base * elasticity), 6000, FIN.capacity);
+    // 弹性基准线跟着时代票价走：1991 年 $22 就已经算贵，2026 年 $80 才算贵
+    var ref = 80 * fin.priceScale;
+    var elasticity = 1 - Math.max(0, price - ref) / (120 * fin.priceScale) * 0.55;
+    return clamp(Math.round(fin.capacity * base * elasticity), 6000, fin.capacity);
   }
 
   function gameRevenue(state, ticket) {
+    var fin = finOf(state);
     var att = attendanceEstimate(state, ticket);
     var t = ticket == null ? state.finances.ticket : ticket;
     var rev = 1 + staffEffects(state).revenue;
     var tickets = att * t / 1e6 * rev;
     var concessions = att * state.finances.concessions / 1e6 * rev;
     var merch = att * state.finances.merch / 1e6 * rev;
-    var parking = att * FIN.carRatio * state.finances.parking / 1e6 * rev;
+    var parking = att * fin.carRatio * state.finances.parking / 1e6 * rev;
     return {
       attendance: att,
       tickets: round2(tickets),
@@ -1358,12 +1404,13 @@
   }
 
   function seasonFinance(state) {
+    var fin = finOf(state);
     var team = teamOf(state, state.userTeam);
     var perGame = gameRevenue(state);
-    var gate = perGame.total * FIN.homeGames;
+    var gate = perGame.total * fin.homeGames;
     var revFx = 1 + staffEffects(state).revenue;
-    var sponsorship = round2(((team ? team.market : 5.5) * 8 + teamRating(state, state.userTeam) * 0.3) * revFx);
-    var shared = round2((55 + (team ? team.market : 5.5) * 2) * revFx);
+    var sponsorship = round2(((team ? team.market : 5.5) * 8 + teamRating(state, state.userTeam) * 0.3) * revFx * fin.moneyScale);
+    var shared = round2((55 + (team ? team.market : 5.5) * 2) * revFx * fin.moneyScale);
     var tax = taxBill(state).bill;
     var payroll = payrollOf(state, state.userTeam);
     var staff = round2(
@@ -1376,12 +1423,12 @@
     );
     var budget = state.finances.budget;
     var ops = round2((budget.operations || 0) + (budget.marketing || 0) + (budget.scouting || 0) + (budget.training || 0) + (budget.medical || 0) + (budget.facilities || 0));
-    var revenue = round2(gate + sponsorship + shared + FIN.nationalTV + (state.record.wins >= 45 ? 10 : 0));
-    var expenses = round2(payroll + staff + ops + FIN.travel + tax);
+    var revenue = round2(gate + sponsorship + shared + fin.nationalTV + (state.record.wins >= 45 ? 10 * fin.moneyScale : 0));
+    var expenses = round2(payroll + staff + ops + fin.travel + tax);
     return {
       gate: round2(gate), sponsorship: sponsorship, shared: shared,
-      nationalTV: FIN.nationalTV, playoffBonus: state.record.wins >= 45 ? 10 : 0,
-      revenue: revenue, payroll: payroll, staff: staff, ops: ops, travel: FIN.travel,
+      nationalTV: fin.nationalTV, playoffBonus: state.record.wins >= 45 ? round1(10 * fin.moneyScale) : 0,
+      revenue: revenue, payroll: payroll, staff: staff, ops: ops, travel: fin.travel,
       tax: tax, expenses: expenses, net: round2(revenue - expenses),
       perGame: perGame
     };
@@ -1395,7 +1442,7 @@
     rev.merch = round2(rev.merch + g.merch);
     rev.parking = round2(rev.parking + g.parking);
     rev.total = round2(rev.total + g.total);
-    var gameCost = round2(payrollOf(state, state.userTeam) / 82 + FIN.staffBase / 82 + 1.5);
+    var gameCost = round2(payrollOf(state, state.userTeam) / 82 + finOf(state).staffBase / 82 + 1.5 * finOf(state).moneyScale);
     state.money = round2(state.money + g.total - gameCost);
     state.trust.fans = clamp(state.trust.fans + (g.attendance >= 15000 ? 0.25 : -0.1), 0, 100);
     state.trust.owner = clamp(state.trust.owner + 0.05, 0, 100);
@@ -1474,7 +1521,7 @@
   function setBudget(state, key, value) {
     if (!state.finances.budget[key] && state.finances.budget[key] !== 0) return false;
     var n = Number(value);
-    state.finances.budget[key] = clamp(Math.round(isFinite(n) ? n : state.finances.budget[key]), 0, 60);
+    state.finances.budget[key] = clamp(Math.round(isFinite(n) ? n : state.finances.budget[key]), 0, Math.round(60 * moneyScale(state)));
     return true;
   }
 
@@ -1651,9 +1698,11 @@
     var city = CITIES.filter(function (c) { return c.key === cityKey; })[0] || CITIES[0];
     var stadium = STADIUMS.filter(function (s) { return s.key === stadiumKey; })[0] || STADIUMS[0];
     var costScale = state.relocationScale == null ? 1 : state.relocationScale;
-    var cost = round1((city.cost + stadium.cost) * costScale);
+    // 球馆/搬迁属于资本支出：按票价尺度（平方根）缩放，1991 年建馆约 1 亿美元量级
+    var cost = round1((city.cost + stadium.cost) * costScale * priceScale(state));
     var revenueBoost = round2((city.market - 7.0) * 1.5 + (stadium.prestige - 6) * 0.8);
-    var approval = clamp(Math.round(55 + revenueBoost * 2 - cost * 0.03 + state.trust.owner * 0.35), 0, 100);
+    var costRatio = (city.cost + stadium.cost) / 520; // 相对最贵球馆，跨时代同一口径
+    var approval = clamp(Math.round(55 + revenueBoost * 2 - costRatio * 15 + state.trust.owner * 0.35), 0, 100);
     return {
       city: city, stadium: stadium, cost: cost,
       revenueBoost: revenueBoost, approval: approval,
@@ -1750,6 +1799,9 @@
     isVacant: isVacant,
 
     financeConstants: financeConstants,
+    moneyScale: moneyScale,
+    priceScale: priceScale,
+    finOf: finOf,
     attendanceEstimate: attendanceEstimate,
     gameRevenue: gameRevenue,
     taxBill: taxBill,

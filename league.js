@@ -89,11 +89,11 @@
     },
     modern2026: {
       key: 'modern2026', label: '现代联盟', years: '2026-27', startYear: 2026,
-      cap: 164.961, tax: 200.428, minTeam: 148.465, firstApron: 209.015, secondApron: 221.686,
-      maxSalary: 57.736, minSalary: 1.35, rookieScale: true,
-      mle: 15.044, taxpayerMle: 6.064, roomMle: 9.366,
+      cap: 180, tax: 204.9, minTeam: 162, firstApron: 213.6, secondApron: 226.1,
+      maxSalary: 63, minSalary: 1.36, rookieScale: true,
+      mle: 15.02, taxpayerMle: 6.06, roomMle: 9.37,
       three: 1.0, pace: 1.0, foul: 1.0, playoffTeams: 16, draftRounds: 2, playIn: true,
-      note: '2023 版 CBA：工资帽 164.961M、奢侈税 200.428M、第一土豪线 209.015M、第二土豪线 221.686M；二轮/落选合同与双向合同。'
+      note: '2026-27 预计工资帽 180M、奢侈税 204.9M、第一土豪线 213.6M、第二土豪线 226.1M；二轮/落选合同与双向合同。'
     }
   };
   var ERA_ORDER = ['magic1983', 'jordan1991', 'kobe2002', 'lebron2012', 'curry2016', 'modern2026'];
@@ -209,6 +209,9 @@
     faMinOverall: 66,
     winnerMin: 0.35,
     winnerMax: 0.8,
+    minVeteranOvr: 78,
+    minVeteranAge: 25,
+    minVeteranMinChance: 0.5,
     cpuCapCheatMultiplier: 1.05,
     maxDesperation: 0.2,
     fullBirdYears: 2,
@@ -228,6 +231,11 @@
   function round2(v) { return Math.round(v * 100) / 100; }
   function seasonLabel(state) {
     var e = eraOf(state), y = (e.startYear || 2026) + Math.max(0, (state.season || 1) - 1);
+    return y + '-' + String((y + 1) % 100).padStart(2, '0');
+  }
+  // 按历史记录里保存的赛季编号（1、2、3…）换算成真实年份区间，供历史表/徽章/奖项等展示使用。
+  function yearLabelFor(state, seasonNum) {
+    var e = eraOf(state), y = (e.startYear || 2026) + Math.max(0, (seasonNum || 1) - 1);
     return y + '-' + String((y + 1) % 100).padStart(2, '0');
   }
 
@@ -448,6 +456,11 @@
   function rosterOf(abbr) {
     return DATA.players.filter(function (p) { return p.t === abbr; }).sort(function (a, b) { return b.o - a.o; });
   }
+  function allActivePlayers(state) {
+    var out = [];
+    Object.keys(state.teams).forEach(function (ab) { out = out.concat(rosterOf(ab)); });
+    return out;
+  }
   function teamOvr(abbr) {
     var r = rosterOf(abbr).slice(0, 5);
     return Math.round(r.reduce(function (a, p) { return a + p.o; }, 0) / Math.max(1, r.length));
@@ -456,6 +469,163 @@
   /* ---------- 合同 / 工资帽 ---------- */
   function salaryOf(p) { return Math.round(Math.max(1.2, (p.o - 58) * 0.45) * 10) / 10; }
   function tradeValue(p) { return Math.round(Math.pow(p.o / 75, 7) * 100) / 10; }
+
+  /* ---------- 薪资模型：真实薪资 + 能力值/年龄/工资帽 ----------
+   * 数据文件 data/salary-data.js 给出六个时代可查到的球员真实薪资（单位 M）；
+   * 查不到的球员（虚构填充球员、自由球员、新秀）按“能力值 -> 占工资帽比例”曲线生成，
+   * 曲线锚点来自 Basketball-Reference 各时代真实薪资分布（P75 分位），随时代工资帽推进。 */
+  var SALARY_DATA = (typeof window !== 'undefined' && window.NBA_SALARY_DATA) || null;
+  var SAL_TABLES = null;
+  function salNorm(s) {
+    return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+      .replace(/\b(jr|sr|ii|iii|iv)\b\.?/g, '').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function salTables() {
+    if (SAL_TABLES) return SAL_TABLES;
+    SAL_TABLES = {};
+    var src = SALARY_DATA && SALARY_DATA.eras ? SALARY_DATA.eras : {};
+    Object.keys(src).forEach(function (k) {
+      var m = Object.create(null);
+      Object.keys(src[k] || {}).forEach(function (n) { m[salNorm(n)] = src[k][n]; });
+      SAL_TABLES[k] = m;
+    });
+    return SAL_TABLES;
+  }
+  function realSalaryOf(state, p) {
+    if (!p || !SALARY_DATA) return null;
+    var t = salTables()[state.era || 'modern2026'];
+    if (!t) return null;
+    var v = t[salNorm(p.n)];
+    return v > 0 ? v : null;
+  }
+  // 各时代 OVR -> 占工资帽比例锚点（[能力值, 比例]），由真实薪资分布校准
+  var OVR_ANCHORS = {
+    magic1983: [[62, 0.007], [66, 0.015], [70, 0.028], [75, 0.048], [80, 0.080], [85, 0.120], [90, 0.180], [95, 0.260], [99, 0.300]],
+    jordan1991: [[62, 0.007], [66, 0.015], [70, 0.028], [75, 0.048], [80, 0.080], [85, 0.125], [90, 0.190], [95, 0.265], [99, 0.320]],
+    kobe2002: [[62, 0.007], [66, 0.012], [70, 0.024], [75, 0.048], [80, 0.085], [85, 0.132], [90, 0.200], [95, 0.280], [99, 0.340]],
+    lebron2012: [[62, 0.007], [66, 0.011], [70, 0.022], [75, 0.046], [80, 0.080], [85, 0.128], [90, 0.195], [95, 0.280], [99, 0.350]],
+    curry2016: [[62, 0.007], [66, 0.011], [70, 0.022], [75, 0.046], [80, 0.080], [85, 0.128], [90, 0.195], [95, 0.285], [99, 0.355]],
+    modern2026: [[62, 0.007], [66, 0.012], [70, 0.022], [75, 0.045], [80, 0.080], [85, 0.125], [90, 0.210], [95, 0.300], [99, 0.360]]
+  };
+  function ovrRatio(state, ovr) {
+    var pts = OVR_ANCHORS[state.era] || OVR_ANCHORS.modern2026;
+    var o = clamp(+ovr || 62, 55, 99);
+    for (var i = 1; i < pts.length; i++) {
+      if (o <= pts[i][0]) {
+        var a = pts[i - 1], b = pts[i];
+        var t = (o - a[0]) / Math.max(0.01, b[0] - a[0]);
+        return a[1] + (b[1] - a[1]) * t;
+      }
+    }
+    return pts[pts.length - 1][1];
+  }
+  var SAL_AGE_F = [[21, 1.12], [24, 1.08], [28, 1.0], [31, 0.93], [34, 0.84], [37, 0.72], [99, 0.6]];
+  function salAgeFactor(age) {
+    var a = +age || 27;
+    for (var i = 0; i < SAL_AGE_F.length; i++) if (a <= SAL_AGE_F[i][0]) return SAL_AGE_F[i][1];
+    return 0.6;
+  }
+  function salPotentialFactor(p) {
+    var gap = Math.max(0, (+(p.pot || p.o) || 0) - (+p.o || 0));
+    var a = +p.age || 27;
+    var young = a <= 23 ? 1 : a <= 26 ? 0.6 : 0.25;
+    return 1 + Math.min(0.18, gap * 0.012) * young;
+  }
+  function marketValue(state, p) {
+    var e = eraOf(state);
+    var v = e.cap * ovrRatio(state, p.o) * salAgeFactor(p.age) * salPotentialFactor(p);
+    return round2(Math.max(e.minSalary, Math.min(e.maxSalary, v)));
+  }
+  // 身价：真实薪资优先（历史合同可超当年顶薪，如伯德条款），查不到走模型
+  function fairSalary(state, p) {
+    var real = realSalaryOf(state, p);
+    if (real) return round2(real);
+    return marketValue(state, p);
+  }
+  // 给定时代键（不依赖存档）估算身价，用于开档预览
+  function marketValueForEra(eraKey, p) {
+    var e = ERAS[eraKey] || ERAS.modern2026;
+    var t = salTables()[eraKey];
+    var real = t ? t[salNorm(p.n)] : null;
+    if (real > 0) return round2(real);
+    var v = e.cap * ovrRatio({ era: eraKey }, p.o) * salAgeFactor(p.age) * salPotentialFactor(p);
+    return round2(Math.max(e.minSalary, Math.min(e.maxSalary, v)));
+  }
+  // 新秀薪资阶梯：2026-27 真实 rookie scale（120%）占工资帽比例，首轮 1-30
+  var ROOKIE_SCALE = [0.0819, 0.0733, 0.0658, 0.0594, 0.0537, 0.0484, 0.0445, 0.0409, 0.0376, 0.0357,
+    0.0339, 0.0322, 0.0306, 0.0291, 0.0276, 0.0262, 0.0254, 0.0236, 0.0227, 0.0218,
+    0.0209, 0.0200, 0.0192, 0.0184, 0.0177, 0.0173, 0.0171, 0.0168, 0.0164, 0.0162];
+  function rookieScaleSalary(state, pick) {
+    var e = eraOf(state);
+    var i = clamp((+pick || 30) - 1, 0, 29);
+    return round2(Math.max(e.minSalary, e.cap * ROOKIE_SCALE[i]));
+  }
+  // 时代工资帽年增长率：合同与身价随年份同步推进
+  var CAP_GROWTH = { magic1983: 0.10, jordan1991: 0.09, kobe2002: 0.08, lebron2012: 0.07, curry2016: 0.06, modern2026: 0.05 };
+  function capScaleApply(state) {
+    if (!state) return;
+    var base = ERAS[state.era] || ERAS.modern2026;
+    var k = state.capScale || 1;
+    if (Math.abs(k - 1) < 1e-9 && state.eraInfo === base) return;
+    state.eraInfo = Object.assign({}, base, {
+      cap: round2(base.cap * k),
+      tax: base.tax ? round2(base.tax * k) : base.tax,
+      minTeam: round2(base.minTeam * k),
+      firstApron: base.firstApron ? round2(base.firstApron * k) : base.firstApron,
+      secondApron: base.secondApron ? round2(base.secondApron * k) : base.secondApron,
+      maxSalary: round2(base.maxSalary * k),
+      minSalary: round2(base.minSalary * k),
+      mle: round2(base.mle * k),
+      taxpayerMle: base.taxpayerMle ? round2(base.taxpayerMle * k) : base.taxpayerMle,
+      roomMle: base.roomMle ? round2(base.roomMle * k) : base.roomMle
+    });
+  }
+  function capGrowthNext(state) {
+    return (CAP_GROWTH[state && state.era] || 0.05) * (0.7 + 0.6 * ((state && state.seed || 1) % 7) / 7);
+  }
+  // 现代各队 2026-27 真实薪资总额（百万，180M 帽基准），开档时作球队预算锚点
+  function realPayrollOf(era, abbr) {
+    if (!SALARY_DATA || era !== 'modern2026' || !SALARY_DATA.payroll2026) return null;
+    var v = SALARY_DATA.payroll2026[abbr];
+    return v > 0 ? v : null;
+  }
+  // 球队初始薪资目标：现代按真实总额（补齐没有合同的人数，按底薪偏上估算）；
+  // 历史没有逐队 payroll 数据，用工资帽比例做上限，只压不抬。
+  function payrollTargetOf(state, abbr) {
+    var e = eraOf(state);
+    var base = realPayrollOf(state.era, abbr);
+    if (base == null) return e.cap * 1.28;
+    var cnt = (SALARY_DATA.payrollCount2026 || {})[abbr] || 0;
+    var roster = rosterOf(abbr).length;
+    var est = base + Math.max(0, roster - cnt) * 1.75;
+    // 下限按工资帽 90%（联盟薪资下限规则），上限 140%：既不让名单缺人的队塌陷，也不让顶薪堆叠爆炸
+    return clamp(est * (e.cap / 180), e.cap * 0.90, e.cap * 1.40);
+  }
+  function negotiationBand(state, p, opts) {
+    var e = eraOf(state);
+    // 身价先压到顶薪以内，避免超顶薪球员（如 38 岁的库里）区间被顶薪挤成一条线
+    var fair = Math.min(e.maxSalary, fairSalary(state, p));
+    var age = +p.age || 27, ovr = +p.o || 70;
+    var floorK, askK;
+    if (age <= 22) { floorK = 0.94; askK = 1.14; }
+    else if (age <= 24) { floorK = 0.92; askK = 1.10; }
+    else if (age <= 28) { floorK = 0.85; askK = 1.05; }
+    else if (age <= 31) { floorK = 0.78; askK = 1.00; }
+    else if (age <= 34) { floorK = 0.66; askK = 0.94; }
+    else { floorK = 0.52; askK = 0.86; }
+    if (ovr >= 90 && age <= 26) { floorK += 0.03; askK += 0.03; }
+    if (ovr <= 74 && age >= 32) floorK -= 0.06;
+    if (opts && opts.freeAgent) { floorK = Math.max(0.45, floorK - 0.10); askK += 0.04; }
+    var ask = Math.min(e.maxSalary, round2(fair * askK));
+    var floor = Math.max(e.minSalary, round2(fair * floorK));
+    if (floor > ask) floor = ask;
+    if (ask - floor < 0.01) { ask = Math.min(e.maxSalary, round2(fair * Math.max(1.02, askK))); }
+    return {
+      fair: fair, ask: ask, floor: floor,
+      ceiling: Math.min(e.maxSalary, round2(fair * Math.max(1, askK) * 1.08)),
+      floorK: floorK, askK: askK
+    };
+  }
 
   /* ---------- AI 交易估值（可调权重） ----------
    * 旧 tradeValue() 保留给旧调用/兼容；主交易页使用 tradeValueFor()，
@@ -602,6 +772,11 @@
     base *= clamp(1 + styleScore, 0.82, 1.22);
     var need = profile && profile.needs ? (profile.needs[tradePosOf(p)] || 0) : 0;
     base *= 1 + need * cfg.needWeight;
+    // 薪资环境：有帽空间的队更愿意接手合同（估值略高），超线队顾虑奢侈税（估值略低）
+    if (profile && profile.capSpace != null) {
+      var capNow = eraOf(state).cap || 1;
+      base *= clamp(1 + (profile.capSpace / capNow) * 0.10, 0.94, 1.06);
+    }
     if (profile) {
       if (profile.type === 'rebuild') base *= age <= 25 ? cfg.rebuildYoung : cfg.rebuildVet;
       else if (profile.type === 'winNow' || profile.type === 'contender') {
@@ -609,7 +784,7 @@
       }
     }
     var e = eraOf(state);
-    var expected = Math.max(e.minSalary || 0.5, salaryOf(p) * (state.salaryScale || 1));
+    var expected = Math.max(e.minSalary || 0.5, fairSalary(state, p));
     var sal = contractSalary(state, p);
     var surplus = (expected - sal) / Math.max(0.5, expected);
     base *= clamp(1 + surplus * cfg.contractWeight, 0.75, 1.22);
@@ -710,8 +885,7 @@
   function contractSalary(state, p) {
     var c = state && state.contracts && state.contracts[p.n];
     if (c && c.salary != null) return round2(c.salary);
-    var scale = state && state.salaryScale ? state.salaryScale : 1;
-    return round2(salaryOf(p) * scale);
+    return round2(fairSalary(state, p));
   }
   function contractYears(state, p) {
     var c = state && state.contracts && state.contracts[p.n];
@@ -722,9 +896,11 @@
     state.contracts = state.contracts || {};
     state.salaryScale = state.salaryScale || 1;
     var rnd = rngFrom(((state.seed || 1) ^ 0x5bd1e995) >>> 0);
+    var e = eraOf(state);
     var all = (DATA.players || []).concat(state.extraPlayers || []);
+    var byTeam = {};
     all.forEach(function (p) {
-      // 未签约/自由球员不生成隐形合同；否则读档后会被当成“已签约”而无法进入市场。
+      // 未签约/自由球员不生成隐形合同；否则读档后会被当成已签约而无法进入市场。
       if (!p || !p.t) return;
       if (state.contracts[p.n]) {
         var old = state.contracts[p.n];
@@ -732,17 +908,54 @@
         if (old.signedSeason == null) old.signedSeason = Math.max(1, (state.season || 1) - Math.min(4, old.birdYears || 1));
         return;
       }
-      var base = salaryOf(p) * state.salaryScale;
-      var e = eraOf(state);
-      var years = 1 + Math.floor(rnd() * 4);
-      var type = p.o >= 90 ? 'max' : base <= e.minSalary * 1.05 ? 'min' : 'veteran';
-      var opt = years >= 2 && rnd() < 0.18;
-      var birdYears = type === 'rookie' ? 2 : (rnd() < 0.35 ? 1 : 2 + (rnd() < 0.22 ? 1 : 0));
-      state.contracts[p.n] = {
-        salary: Math.max(e.minSalary, round2(base)),
-        years: years, type: type, bird: birdYears >= 2, birdYears: birdYears,
-        option: opt, signedSeason: state.season || 1
-      };
+      (byTeam[p.t] = byTeam[p.t] || []).push(p);
+    });
+    // 按球队分两档：真实薪资球员照实入账；查不到的球员在「球队真实总额」剩余预算内分配，
+    // 这样开档时每队薪资贴近现实，不会因为模型定价把总和顶到 140%+ 工资帽。
+    Object.keys(byTeam).forEach(function (team) {
+      var realRows = [], modelRows = [];
+      // 历史时代的名单评分多用生涯巅峰值，查不到真实合同的球员若按能力定价会顶到顶薪，
+      // 与当年实际严重不符（如 2016 年的新秀拿 3000 万）。因此未命中者按「角色球员天花板」封顶。
+      var modelCap = e.maxSalary;
+      if (state.era !== 'magic1983') {
+        var mle = e.mle || e.cap * 0.06;
+        modelCap = Math.min(e.maxSalary, Math.max(e.minSalary * 2, Math.min(mle * 1.6, e.cap * 0.14)));
+      }
+      byTeam[team].forEach(function (p) {
+        var real = realSalaryOf(state, p);
+        if (real) realRows.push({ p: p, sal: Math.max(round2(e.minSalary * 0.9), round2(real)) });
+        else modelRows.push({ p: p, sal: clamp(round2(marketValue(state, p)), e.minSalary, modelCap) });
+      });
+      var realSum = realRows.reduce(function (s, r) { return s + r.sal; }, 0);
+      var target = payrollTargetOf(state, team);
+      var budget = Math.max(modelRows.length * e.minSalary, target - realSum);
+      var modelSum = modelRows.reduce(function (s, r) { return s + r.sal; }, 0);
+      if (modelRows.length && modelSum > 0 && Math.abs(budget - modelSum) > 0.3) {
+        var k = budget / modelSum;
+        modelRows.forEach(function (r) { r.sal = clamp(round2(r.sal * k), e.minSalary, modelCap); });
+        // 二次校正：被底薪/上限夹住的差额，按比例摊给还能动的球员
+        for (var iter = 0; iter < 3; iter++) {
+          var total = modelRows.reduce(function (s, r) { return s + r.sal; }, 0);
+          if (Math.abs(total - budget) <= 0.3) break;
+          var flex = modelRows.filter(function (r) { return r.sal > e.minSalary + 0.01 && r.sal < modelCap - 0.01; });
+          if (!flex.length) break;
+          var flexSum = flex.reduce(function (s, r) { return s + r.sal; }, 0);
+          var delta = budget - total;
+          flex.forEach(function (r) { r.sal = round2(clamp(r.sal + delta * (r.sal / flexSum), e.minSalary, modelCap)); });
+        }
+      }
+      realRows.concat(modelRows).forEach(function (row) {
+        var p = row.p, base = row.sal;
+        var years = 1 + Math.floor(rnd() * 4);
+        var type = p.o >= 90 ? 'max' : base <= e.minSalary * 1.05 ? 'min' : 'veteran';
+        var opt = years >= 2 && rnd() < 0.18;
+        var birdYears = rnd() < 0.35 ? 1 : 2 + (rnd() < 0.22 ? 1 : 0);
+        state.contracts[p.n] = {
+          salary: Math.max(e.minSalary, round2(base)),
+          years: years, type: type, bird: birdYears >= 2, birdYears: birdYears,
+          option: opt, signedSeason: state.season || 1
+        };
+      });
     });
   }
 
@@ -1042,9 +1255,9 @@
       return null;
     }
     if (e.secondApron && payroll > e.secondApron) {
-      if (post > e.secondApron) return abbr + ' 已过第二土豪线，交易后不能超过 ' + e.secondApron + 'M';
+      // 已过第二土豪线：不能聚合、不能吃进更多薪资，但等薪/降薪的 1 换 1 仍然允许
       if (outCount > 1) return abbr + ' 已过第二土豪线，不能聚合多名球员的薪资';
-      if (incoming > outgoing + 0.01) return abbr + ' 已过第二土豪线，吃进薪资不能高于送出';
+      if (post > payroll + 0.01) return abbr + ' 已过第二土豪线，交易后薪资不能高于当前的 ' + round1(payroll) + 'M';
       return null;
     }
     if (e.firstApron && payroll > e.firstApron) {
@@ -1085,6 +1298,19 @@
     return String(v);
   }
 
+  /* 口语化交易话术：按报价质量分档随机挑一句，让谈判结果更像真人经理在说话。 */
+  var TRADE_TALK = {
+    rob: ['你这是在打劫！', '把我们当慈善机构了？想都别想', '经理看完这份报价直接摔了电话', '这话术再练练，这是明抢啊', '白送都没有这么送的'],
+    low: ['就这诚意？回去再加点筹码吧', '这笔买卖我们亏到姥姥家了，免谈', '这数字像是在侮辱我们的球探', '差点意思，太轻了', '我们的球探报告不是白写的，拿点真东西来'],
+    close: ['差一口气，再添点零头就聊得下去', '再加一个次轮签，这事今晚就能定', '就差一点点诚意了，改改再打过来'],
+    salary: ['工资都配不平，联盟办公室会先把你拦下来', '先去把薪资账算明白，再来谈生意'],
+    size: ['这笔交易会把阵容人数搞乱，先回去学学规则'],
+    ok: ['成交！握手愉快', '痛快！就这么定了', '这笔双赢，签字吧', '好买卖，成交！', '我们经理很满意，搞定！']
+  };
+  function tradeTalk(kind) {
+    var pool = TRADE_TALK[kind] || TRADE_TALK.low;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
   function tradeProposal(state, other, give, get) {
     if (!state.teams[other] || other === state.user) return { ok: false, msg: '对手无效' };
     ensurePicks(state);
@@ -1125,19 +1351,20 @@
     }
     var mySize = mine.length - gp.length + tp.length;
     var otSize = theirs.length - tp.length + gp.length;
-    if (mySize < 12 || mySize > 18) return { ok: false, msg: '你的阵容会变成 ' + mySize + ' 人（需 12–18 人）' };
-    if (otSize < 12 || otSize > 18) return { ok: false, msg: '对方阵容会变成 ' + otSize + ' 人（需 12–18 人）' };
+    if (mySize < 12 || mySize > 18) return { ok: false, msg: '「' + tradeTalk('size') + '」你的阵容会变成 ' + mySize + ' 人（需 12–18 人）' };
+    if (otSize < 12 || otSize > 18) return { ok: false, msg: '「' + tradeTalk('size') + '」对方阵容会变成 ' + otSize + ' 人（需 12–18 人）' };
 
     var sal = tradeSalaryCheck(state, other, gp, tp);
-    if (!sal.ok) return { ok: false, msg: sal.msg, ratio: 0, salary: sal };
+    if (!sal.ok) return { ok: false, msg: '「' + tradeTalk('salary') + '」' + sal.msg, ratio: 0, salary: sal };
 
     var otherProfile = teamTradeProfile(state, other);
     var ai = tradeAiRule(state, otherProfile, gp, tp, gPicks, tPicks, { outSalary: sal.getSalary, inSalary: sal.giveSalary });
     var ratio = ai.ratio;
     if (!ai.ok) {
+      var talkKind = ratio < ai.threshold * 0.7 ? 'rob' : ratio < ai.threshold * 0.95 ? 'low' : 'close';
       return {
         ok: false,
-        msg: other + ' 拒绝：' + ai.reason + '（对方送出估值 ' + ai.outValue.toFixed(1) + '，收到估值 ' + ai.inValue.toFixed(1) + '，基础接受线 ' + (ai.threshold * 100).toFixed(0) + '%）',
+        msg: '「' + tradeTalk(talkKind) + '」' + other + ' 拒绝：' + ai.reason + '（对方送出估值 ' + ai.outValue.toFixed(1) + '，收到估值 ' + ai.inValue.toFixed(1) + '，基础接受线 ' + (ai.threshold * 100).toFixed(0) + '%）',
         ratio: ratio, salary: sal, ai: ai
       };
     }
@@ -1164,7 +1391,7 @@
     var giveNames = give.map(function (x) { return assetLabel(state, x); }).join('、');
     var getName = get.map(function (x) { return assetLabel(state, x); }).join('、');
     addNews(state, '交易', teamShort(state, state.user) + ' 与 ' + teamShort(state, other) + ' 完成交易：送出 ' + giveNames + '，得到 ' + getName);
-    return { ok: true, msg: '交易达成：' + giveNames + ' ↔ ' + getName, ratio: ratio, salary: sal, ai: ai };
+    return { ok: true, msg: '「' + tradeTalk('ok') + '」交易达成：' + giveNames + ' ↔ ' + getName, ratio: ratio, salary: sal, ai: ai };
   }
 
   function normalizeMultiTeams(state, teams) {
@@ -1643,6 +1870,125 @@
     }
     state.lastAutoTrade = state.day;
     return null;
+  }
+
+  /* ---------- AI 向玩家报价 ----------
+   * 模拟推进中 AI 球队会主动向玩家发起交易申请：
+   * - 摆上货架（tradeBlock.mine）的球员报价频率显著提高；
+   * - 每个赛季随机一支 AI 球队被列为“禁止向你报价”，报价生成时排除；
+   * - 报价由 AI 按它自己的估值构造（AI 发起方需过自己的接受线），
+   *   玩家在弹窗谈判窗口里接受 / 拒绝 / 拿去交易台还价。 */
+  function aiOfferBanTeam(state) {
+    if (!state.aiOfferBan || !state.teams[state.aiOfferBan] || state.aiOfferBan === state.user || state.aiOfferBanSeason !== state.season) {
+      var others = Object.keys(state.teams).filter(function (ab) { return ab !== state.user; });
+      state.aiOfferBan = others.length ? others[Math.floor(Math.random() * others.length)] : null;
+      state.aiOfferBanSeason = state.season;
+    }
+    return state.aiOfferBan;
+  }
+
+  function aiOfferCandidateAssets(state, from, targetValue, profile, cfg) {
+    var roster = rosterOf(from).filter(function (p) { return aiTradePlayerEligible(state, p, profile, cfg, 'buyer'); });
+    roster.sort(function (a, b) { return tradeValueFor(state, b, profile) - tradeValueFor(state, a, profile); });
+    var picks = aiPickChoices(state, from, profile);
+    var out = [];
+    roster.forEach(function (p) {
+      var v = tradeValueFor(state, p, profile);
+      if (v >= targetValue * 0.8 && v <= targetValue * 1.05) out.push({ players: [p], picks: [] });
+    });
+    if (out.length) return out;
+    for (var i = 0; i < roster.length && i < 10; i++) {
+      for (var j = i + 1; j < roster.length && j < 12; j++) {
+        var v2 = tradeValueFor(state, roster[i], profile) + tradeValueFor(state, roster[j], profile);
+        if (v2 >= targetValue * 0.85 && v2 <= targetValue * 1.08) out.push({ players: [roster[i], roster[j]], picks: [] });
+      }
+      picks.slice(0, 3).forEach(function (pk) {
+        var v3 = tradeValueFor(state, roster[i], profile) + pickValueForTeam(state, pk, profile);
+        if (v3 >= targetValue * 0.82 && v3 <= targetValue * 1.08) out.push({ players: [roster[i]], picks: [pk] });
+      });
+    }
+    return out;
+  }
+
+  function maybeAiOffer(state, day) {
+    if (state.phase === 'offseason' || state.playoffs) return null;
+    if (state.day > AI_TRADE_DEADLINE_DAY) return null;
+    if (state.aiOffer) return null;
+    var cfg = tradeAiConfig(state);
+    var banned = aiOfferBanTeam(state);
+    var blockPlayers = ((state.tradeBlock && state.tradeBlock.mine) || []).filter(function (n) {
+      return rosterOf(state.user).some(function (p) { return p.n === n; });
+    });
+    var chance = blockPlayers.length ? 0.10 : 0.02;
+    var rnd = aiTradeRng(state, day, 771);
+    if (rnd() >= chance) return null;
+    var others = Object.keys(state.teams).filter(function (ab) { return ab !== state.user && ab !== banned; });
+    if (!others.length) return null;
+    var from = others[Math.floor(rnd() * others.length)];
+    var profile = teamTradeProfile(state, from);
+    var roster = rosterOf(state.user);
+    var want = null;
+    if (blockPlayers.length && rnd() < 0.7) {
+      want = roster.filter(function (p) { return blockPlayers.indexOf(p.n) >= 0; })[0];
+    }
+    if (!want) {
+      var cand = roster.filter(function (p) { return p.o < cfg.starOvr; });
+      cand.sort(function (a, b) { return b.o - a.o; });
+      want = cand[Math.floor(rnd() * Math.min(8, cand.length))] || null;
+    }
+    if (!want) return null;
+    var wantValue = tradeValueFor(state, want, profile);
+    var packages = aiOfferCandidateAssets(state, from, wantValue, profile, cfg);
+    if (!packages.length) return null;
+    for (var t = 0; t < packages.length; t++) {
+      var pkg = packages[(Math.floor(rnd() * packages.length) + t) % packages.length];
+      var ai = tradeAiRule(state, profile, [want], pkg.players, [], pkg.picks, null);
+      if (!ai.ok) continue;
+      var sal = tradeSalaryCheck(state, from, [want], pkg.players);
+      if (!sal.ok) continue;
+      var mySize = roster.length - 1 + pkg.players.length;
+      var otSize = rosterOf(from).length - pkg.players.length + 1;
+      if (mySize < 12 || mySize > 18 || otSize < 12 || otSize > 18) continue;
+      state.aiOffer = {
+        from: from, want: want.n,
+        players: pkg.players.map(function (p) { return p.n; }),
+        picks: pkg.picks.map(function (p) { return pickKey(p); }),
+        season: state.season, day: state.day, threshold: ai.threshold,
+        dismissed: false
+      };
+      return state.aiOffer;
+    }
+    return null;
+  }
+
+  function resolveAiOffer(state, accept) {
+    var offer = state.aiOffer;
+    if (!offer) return { ok: false, msg: '没有待处理的 AI 报价' };
+    state.aiOffer = null;
+    var from = offer.from;
+    var want = rosterOf(state.user).filter(function (p) { return p.n === offer.want; })[0];
+    var theirRoster = rosterOf(from);
+    var givePlayers = offer.players.map(function (n) { return theirRoster.filter(function (p) { return p.n === n; })[0]; }).filter(Boolean);
+    var givePicks = (state.picks || []).filter(function (p) { return p.owner === from && offer.picks.indexOf(pickKey(p)) >= 0; });
+    if (!want || (!givePlayers.length && !givePicks.length)) return { ok: false, msg: '报价已失效（阵容发生变化）' };
+    if (!accept) {
+      addNews(state, '交易', teamShort(state, state.user) + ' 拒绝了 ' + teamShort(state, from) + ' 对 ' + want.n + ' 的报价');
+      return { ok: true, accepted: false, msg: '你拒绝了 ' + teamShort(state, from) + ' 的报价' };
+    }
+    state.assignments = state.assignments || {};
+    state.assignments[want.n] = from;
+    state.trades.push({ n: want.n, from: state.user, to: from, season: state.season, day: state.day, salary: contractSalary(state, want) });
+    givePlayers.forEach(function (p) {
+      state.assignments[p.n] = state.user;
+      state.trades.push({ n: p.n, from: from, to: state.user, season: state.season, day: state.day, salary: contractSalary(state, p) });
+    });
+    givePicks.forEach(function (p) { p.owner = state.user; p.protection = p.protection || 'none'; state.trades.push({ pick: pickKey(p), from: from, to: state.user, season: state.season, day: state.day }); });
+    syncData(state);
+    var getNames = givePlayers.map(function (p) { return p.n; }).concat(givePicks.map(function (p) { return pickKey(p); })).join('、');
+    addNews(state, '交易', teamShort(state, state.user) + ' 与 ' + teamShort(state, from) + ' 完成交易：送出 ' + want.n + '，得到 ' + getNames);
+    state.transactions = state.transactions || [];
+    state.transactions.unshift({ season: state.season, day: state.day, other: from, give: [want.n], get: getNames ? getNames.split('、') : [] });
+    return { ok: true, accepted: true, from: from, msg: '「' + tradeTalk('ok') + '」你把 ' + want.n + ' 送到了 ' + teamShort(state, from) + '，得到 ' + getNames };
   }
 
   /* ---------- 全联盟 AI ↔ AI 交易 ----------
@@ -2345,16 +2691,22 @@
     var wp = wl ? ut.w / wl : 0.5;
     var isHome = game.h === state.user;
     var arena = state.facilities.arena;
-    var gate = 1.15 * (1 + 0.12 * (arena - 1)) * (0.82 + 0.36 * wp);
-    // 票价：50 为基准，过高会压低上座
-    var ticket = (state.office && state.office.pricing && state.office.pricing.ticket) || 50;
-    var priceFactor = 1 + (ticket - 50) * 0.006;
-    var demand = clamp(1 - Math.max(0, ticket - 65) * 0.012, 0.55, 1.08);
+    // 经营金额按时代货币尺度缩放：工资帽 12.5M 的 1991 年不可能有一场 115 万美元的门票收入
+    var ms = (eraOf(state).cap || 180) / 180;
+    // 门票/商品/运营这些面向球迷与场馆的现金流按平方根尺度（真实票价涨幅远慢于工资帽），
+    // 这样单场门票与 office-model 的 seasonFinance 口径保持一致（1991 约 0.3M/场）
+    var ps = Math.sqrt(ms);
+    var gate = 1.15 * ps * (1 + 0.12 * (arena - 1)) * (0.82 + 0.36 * wp);
+    // 票价：以本时代默认票价（85×√ms）为基准，超过基准 10% 后上座率下降
+    var baseTicket = Math.max(1, 85 * Math.sqrt(ms));
+    var ticket = (state.office && state.office.pricing && state.office.pricing.ticket) || Math.round(baseTicket);
+    var priceFactor = 1 + (ticket - baseTicket) / baseTicket * 0.4;
+    var demand = clamp(1 - Math.max(0, ticket - baseTicket * 1.1) / baseTicket * 0.9, 0.55, 1.08);
     gate *= priceFactor * demand;
     var fx = staffEffects(state);
-    var income = isHome ? gate * (1 + fx.revenue) : 0.32;
-    var jersey = isHome ? (0.16 + wp * 0.22) * (1 + (state.office.upgrades.analytics || 0) * 0.04) * (1 + fx.revenue) : 0.05;
-    var cost = 0.62 + 0.02 * (state.facilities.training + state.facilities.medical + state.facilities.scouting - 3);
+    var income = isHome ? gate * (1 + fx.revenue) : 0.32 * ps;
+    var jersey = isHome ? (0.16 + wp * 0.22) * ps * (1 + (state.office.upgrades.analytics || 0) * 0.04) * (1 + fx.revenue) : 0.05 * ps;
+    var cost = (0.62 + 0.02 * (state.facilities.training + state.facilities.medical + state.facilities.scouting - 3)) * ps;
     var staffCost = 0;
     Object.keys((state.staff && state.staff.contracts) || {}).forEach(function (k) { staffCost += state.staff.contracts[k].salary || 0; });
     cost += staffCost / 82;
@@ -2413,10 +2765,11 @@
     if (state.office.tasks.filter(function (t) { return !t.done && !t.failed; }).length >= 2) return state.office.tasks;
     var rnd = rngFrom((state.seed + state.day * 31 + state.season * 7) >>> 0);
     var types = ['wins', 'revenue', 'scout', 'train', 'trade'];
+    var tms = (eraOf(state).cap || 180) / 180;
     for (var i = 0; i < 3; i++) {
       var type = types[Math.floor(rnd() * types.length)];
       var need = type === 'wins' ? 3 + Math.floor(rnd() * 3)
-        : type === 'revenue' ? 3 + Math.floor(rnd() * 4)
+        : type === 'revenue' ? Math.max(0.3, Math.round((3 + rnd() * 4) * tms * 10) / 10)
         : type === 'scout' ? 2 + Math.floor(rnd() * 3)
         : type === 'train' ? 2 + Math.floor(rnd() * 3)
         : 1;
@@ -2424,7 +2777,7 @@
         id: 't' + state.season + '_' + state.day + '_' + i,
         type: type, need: need, baseline: officeMetric(state, type),
         due: state.day + 6 + Math.floor(rnd() * 8),
-        reward: { money: 1 + Math.floor(rnd() * 3), approval: 1 + Math.floor(rnd() * 3), trust: 1 + Math.floor(rnd() * 2) },
+        reward: { money: Math.max(0.1, Math.round((1 + rnd() * 3) * tms * 10) / 10), approval: 1 + Math.floor(rnd() * 3), trust: 1 + Math.floor(rnd() * 2) },
         done: false, failed: false
       });
     }
@@ -2462,9 +2815,12 @@
   }
 
   function setTicketPrice(state, price) {
-    var p = clamp(Math.round(+price || 50), 20, 120);
+    var ps = Math.sqrt((eraOf(state).cap || 180) / 180);
+    var lo = Math.max(1, Math.round(20 * ps)), hi = Math.max(lo + 10, Math.round(150 * ps));
+    var base = Math.round(85 * ps);
+    var p = clamp(Math.round(+price || base), lo, hi);
     state.office.pricing.ticket = p;
-    return { ok: true, msg: '票价设为 ' + p + '（基准 50）' };
+    return { ok: true, msg: '票价设为 ' + p + '（本时代基准 ' + base + '）' };
   }
 
   function upgradeOffice(state, key) {
@@ -2477,8 +2833,9 @@
     if (!meta) return { ok: false, msg: '升级项无效' };
     var cur = (state.office.upgrades[key] || 0);
     if (cur >= meta.max) return { ok: false, msg: '已满级' };
-    if (state.money < meta.cost) return { ok: false, msg: '资金不足（需要 ' + meta.cost + 'M）' };
-    state.money = Math.round((state.money - meta.cost) * 100) / 100;
+    var cost = Math.round(meta.cost * ((eraOf(state).cap || 180) / 180) * 10) / 10;
+    if (state.money < cost) return { ok: false, msg: '资金不足（需要 ' + cost + 'M）' };
+    state.money = Math.round((state.money - cost) * 100) / 100;
     state.office.upgrades[key] = cur + 1;
     addNews(state, '球队', meta.label + ' 完成，等级 ' + (cur + 1));
     return { ok: true, msg: meta.label + ' 升到 ' + (cur + 1) + ' 级：' + meta.effect };
@@ -2515,8 +2872,123 @@
     if (state.news.length > 260) state.news.length = 260;
   }
 
+  // 流言板模板：{p} 球员、{t} 主队、{t2} 另一球队；口吻参考社区流言板（消息人士/队记/美媒/记者）。
+  var RUMOR_TEMPLATES = [
+    // 交易询价
+    '消息人士：{t} 已经开始听取其他球队对 {p} 的报价，围绕这名球员的交易讨论正在升温。',
+    '多支季后赛球队向 {p} 的经纪团队询价，但 {t} 目前倾向于继续留下他。',
+    '{t2} 被曝对 {t} 的 {p} 有意，双方私下已有过初步接触。',
+    '据队记报道，{t} 愿意用 {p} 作为筹码，换取一名更适配体系的后场球员。',
+    '联盟内部传言，{p} 的合同结构让他成为多队选秀权打包方案中的主要筹码。',
+    '有消息称 {t} 正在探索通过交易补强内线，{p} 是他们内部讨论过的目标之一。',
+    '经纪人放出风声：{p} 对目前在 {t} 的角色感到不满，休赛期动向值得关注。',
+    '{t2} 与 {t} 就涉及 {p} 的一笔交易进行过电话沟通，但尚未深入实质。',
+    '美媒分析，{p} 在交易市场上的吸引力被低估，至少有四支球队对他表现出兴趣。',
+    '不愿具名的消息源透露，{t} 考虑送走 {p} 以腾挪薪资空间，为后续引援留出余地。',
+    '流言称 {p} 与队内年轻核心的地位出现微妙竞争，球队或将在赛季中期做出取舍。',
+    '{t2} 一直在观察 {p} 的使用情况，若 {t} 提高要价，他们可能转向其他目标。',
+    // 续约 / 合同
+    '据报道，{t} 计划在休赛期与 {p} 谈续约，双方对合同年限存在一定分歧。',
+    '消息人士：{p} 希望拿到一份长期顶薪待遇，{t} 内部对是否满足这份报价持保留意见。',
+    '{p} 的资质报价窗口临近，{t} 尚未决定是否匹配其他球队开出的条件。',
+    '经纪人暗示 {p} 对现有合同的性价比不满，认为自己的表现配得上更高一档的薪水。',
+    '美媒推测 {t} 可能在赛季结束后与 {p} 提前续约，避免他在明年进入自由市场。',
+    '流言：{p} 的合同即将到期，他在多支重建球队的引援清单上排名靠前。',
+    '有消息称 {t} 对 {p} 的长期规划并不明确，续约谈判可能拖到自由市场开启之后。',
+    '记者透露，{p} 愿意为争冠球队适当降薪，但前提是拿到明确的角色定位。',
+    // 更衣室 / 帅位 / 体系
+    '消息人士：{t} 更衣室内部出现不满情绪，部分球员对近期战术安排表达了质疑。',
+    '队记透露，{t} 主帅的帅位已经受到管理层关注，若战绩持续下滑可能面临调整。',
+    '据报道，{t} 内部对 {p} 的出场时间分配存在分歧，教练组与球员之间有过沟通。',
+    '美媒讨论：{t} 的首发阵容近期成为累赘，管理层被要求重新考虑轮转思路。',
+    '流言称 {p} 与教练组在训练理念上不合，两人在队内地位问题上产生摩擦。',
+    '消息源表示，{t} 球队化学反应出现波动，老将与年轻球员之间尚未找到平衡点。',
+    '有记者观察到 {p} 近期在场上情绪偏急躁，赛后采访中对球队局势的表态耐人寻味。',
+    '队记：{t} 担心队内老将的存在会挤压年轻核心的成长空间，阵容结构需要重新评估。',
+    '美媒分析，围绕 {p} 的球权分配矛盾正在影响 {t} 的进攻流畅度。',
+    '流言：{t} 管理层已经联系过外部教练人选，为可能的帅位变动做准备。',
+    // 球员状态 / 伤病 / 成长
+    '消息人士：{p} 的身体状态正在逐步恢复，复出时间表比预期提前了一些。',
+    '美媒注意到 {p} 近期末节表现下滑，球队和球迷对他的关键时刻发挥感到担忧。',
+    '据队记，{p} 正在加练投射，希望在赛季后半程提升自己在 {t} 的效率产出。',
+    '流言称 {p} 的训练态度得到教练组肯定，有望在轮转中获得更多表现机会。',
+    '有消息表示，{p} 与球队医疗组保持密切沟通，伤势恢复情况将决定他能否赶上关键阶段。',
+    '美媒复盘：{p} 最近一段时间在攻防两端都在调整定位，数据波动属于成长阵痛。',
+    '记者透露，{p} 对自己在 {t} 的角色定位有过沟通，希望承担更多关键回合。',
+    '消息人士：{p} 在休赛期加强了体能储备，新赛季开局状态比往年更为出色。',
+    '流言称 {t} 内部正在评估 {p} 的长期定位，是作为核心培养还是交易资产看待。',
+    '美媒讨论 {p} 是否已经跻身联盟同位置前列，部分观点认为他仍被低估。',
+    // 排名 / 战绩 / 策略 / 场下
+    '美媒预测：{t} 接下来的赛程偏软，这段时间是他们冲击排名的关键窗口。',
+    '消息人士：{t} 内部对本赛季目标存在讨论，是继续冲刺季后赛还是着眼未来选秀顺位。',
+    '流言：{t} 对一名在 {t2} 表现平平的球员产生兴趣，希望以低廉代价补强深度。',
+    '队记透露，{t} 管理层正在囤积未来选秀权，为下一阶段的阵容重建做准备。',
+    '据报道，{p} 在个人社交媒体上的动态引发球迷猜测，他与球队的关系成为讨论话题。',
+    '美媒分析，{t} 的攻防体系进入调整期，主教练可能在剩余赛季改变战术重心。',
+    '消息源表示，{t} 已经把目光投向自由市场中与 {p} 同位置类型的球员，提前做好预案。',
+    '流言称 {t} 老板对近期战绩并不满意，向管理层施加了明确的成绩压力。',
+    '记者：{p} 赛后采访时谈及球队现状，留下了一些值得玩味的发言，被媒体反复解读。',
+    '美媒盘点：{t} 休赛期的补强思路围绕 {p} 展开，能否留住这名球员将决定下赛季的上限。',
+    // 奖项 / 荣誉 / 里程碑 / 焦点对位
+    '美媒更新本赛季 MVP 讨论，{p} 的表现把他推进了竞争者行列，{t} 的战绩是他最大的砝码。',
+    '队记统计，{p} 正在冲击队史单赛季得分纪录，后半程球队还会继续向他倾斜出手权。',
+    '联盟内部讨论，{p} 有机会角逐年度最佳防守球员，他在 {t} 内线的护框数据排在联盟前列。',
+    '美媒分析，{p} 的新秀赛季数据足够亮眼，目前在最佳新秀的讨论中处于第一梯队。',
+    '消息人士透露，{t} 把 {p} 视作最佳阵容候选人，希望他在关键战中延续近期的高效产出。',
+    '{p} 距离生涯一万分里程碑仅差寥寥数场，{t} 的队友与媒体都在期待这一数据节点到来。',
+    '美媒盘点本赛季得分王之争，{p} 的场均得分稳居前列，但出场稳定性仍是变数。',
+    '记者观察，{p} 正在竞争年度最快进步球员，相比上赛季他的效率与球权都有明显提升。',
+    '队记透露，{t} 几位核心入选全明星的呼声很高，最终名额取决于投票窗口前的排名走势。',
+    '美媒复盘，{p} 本季在关键球回合的命中率排名联盟前列，是 {t} 末节最信赖的选项。',
+    '消息源表示，{p} 有望打破队史单赛季三分球命中数纪录，剩余赛程球队会为他创造出手空间。',
+    '联盟奖项预测中，{t} 的主帅凭借球队超预期战绩，进入了年度最佳教练的候选讨论。',
+    '{p} 与 {t2} 的当家中锋将在本场焦点战正面交锋，媒体赛前把两人的对位视为最大看点。',
+    '美媒列出本赛季黑马球队，{t} 的战绩超出外界预期，{p} 的成长是主要原因之一。',
+    '记者统计，{p} 已连续多场送出两双数据，延续着个人生涯最好的一段输出表现。'
+  ];
+
+  function fillRumor(state, tpl, rnd, opts) {
+    opts = opts || {};
+    var teams = Object.keys(state.teams);
+    var t = opts.team || teams[Math.floor(rnd() * teams.length)];
+    var t2 = opts.team2 || teams[Math.floor(rnd() * teams.length)];
+    if (t2 === t) t2 = teams[(teams.indexOf(t) + 1) % teams.length];
+    var players = allActivePlayers(state);
+    var p = opts.player || players[Math.floor(rnd() * players.length)];
+    var pn = (p && p.n) ? p.n : (p || teamName(state, t));
+    return tpl
+      .replace(/\{t2\}/g, teamName(state, t2))
+      .replace(/\{t\}/g, teamName(state, t))
+      .replace(/\{p\}/g, pn);
+  }
+
+  // 流言统一冷却：事件触发的流言（连败 / 高分询价）同样遵守最小间隔，避免同日或连日刷屏。
+  function rumorCooldownOk(state, minGap) {
+    return state._rumorDay == null || state.day - state._rumorDay >= (minGap || 5);
+  }
+  function markRumor(state) { state._rumorDay = state.day; }
+
+  function maybeRumor(state, day) {
+    if (!state || !state.teams) return;
+    if (state.phase && state.phase !== 'regular') return;
+    // 5–7 天一条：记录上次流言日与下一条间隔；跨赛季 day 回绕时重新计时。
+    if (state._rumorDay == null || day < state._rumorDay) {
+      var r0 = aiTradeRng(state, day, 905);
+      state._rumorDay = day;
+      state._rumorGap = 5 + Math.floor(r0() * 3); // 5 / 6 / 7 天
+      return;
+    }
+    if (day - state._rumorDay < state._rumorGap) return;
+    var rnd = aiTradeRng(state, day, 902 + ((state.news ? state.news.length : 0) % 1000));
+    var tpl = RUMOR_TEMPLATES[Math.floor(rnd() * RUMOR_TEMPLATES.length)];
+    addNews(state, '流言', fillRumor(state, tpl, rnd));
+    state._rumorDay = day;
+    state._rumorGap = 5 + Math.floor(rnd() * 3);
+  }
+
   function maybeNews(state, game, res) {
-    var all = res.box.home.concat(res.box.away);
+    var all = res.box.home.map(function (r) { return Object.assign({}, r, { _t: game.h }); })
+      .concat(res.box.away.map(function (r) { return Object.assign({}, r, { _t: game.a }); }));
     all.forEach(function (r) {
       if (r.pts >= 50) addNews(state, '联盟', r.n + ' 砍下 ' + r.pts + ' 分，' + game.a + ' @ ' + game.h);
       else if (r.pts >= 40 && r.ast >= 10) addNews(state, '联盟', r.n + ' 得到 ' + r.pts + ' 分 ' + r.ast + ' 助攻');
@@ -2526,11 +2998,19 @@
       var t = state.teams[ab];
       if (t.streak === 7) addNews(state, '联盟', teamName(state, ab) + ' 豪取 7 连胜');
       if (t.streak === -7) addNews(state, '联盟', teamName(state, ab) + ' 遭遇 7 连败');
-      if (t.streak === -5) addNews(state, '流言', '消息人士：' + teamName(state, ab) + ' 更衣室出现不满，主帅位置受到质疑');
+      if (t.streak === -5 && rumorCooldownOk(state, 5)) {
+        var rndCoat = aiTradeRng(state, state.day, 903 + ((state.news ? state.news.length : 0) % 1000));
+        var coatPool = RUMOR_TEMPLATES.slice(20, 30); // 更衣室 / 帅位 / 体系类
+        var coatTpl = coatPool[Math.floor(rndCoat() * coatPool.length)];
+        addNews(state, '流言', fillRumor(state, coatTpl, rndCoat, { team: ab }));
+        markRumor(state);
+      }
     });
     var best = all.slice().sort(function (a, b) { return b.pts - a.pts; })[0];
-    if (best && best.pts >= 45 && (game.h === state.user || game.a === state.user)) {
-      addNews(state, '流言', '多支球队向 ' + best.n + ' 的经纪团队询价，但被对方拒绝');
+    if (best && best.pts >= 45 && (game.h === state.user || game.a === state.user) && rumorCooldownOk(state, 5)) {
+      var rndBid = aiTradeRng(state, state.day, 904);
+      addNews(state, '流言', fillRumor(state, RUMOR_TEMPLATES[1], rndBid, { player: best, team: best._t || game.h }));
+      markRumor(state);
     }
   }
 
@@ -2797,11 +3277,57 @@
     return state.minutes;
   }
 
+  function minutesTotal(state) {
+    var total = 0;
+    Object.keys(state.minutes || {}).forEach(function (n) { total += (+state.minutes[n] || 0); });
+    return Math.round(total * 10) / 10;
+  }
+
   function setMinutes(state, name, delta) {
     ensureMinutes(state);
-    var cur = state.minutes[name] == null ? 22 : state.minutes[name];
-    state.minutes[name] = clamp(Math.round(cur + delta), 4, 40);
-    return state.minutes[name];
+    var roster = rosterOf(state.user);
+    if (roster.every(function (p) { return p.n !== name; })) {
+      return { ok: false, msg: '不是本队球员', value: state.minutes[name] == null ? 0 : state.minutes[name] };
+    }
+    state.minutes = state.minutes || {};
+    var cur = state.minutes[name] == null ? 0 : +state.minutes[name];
+    var next = Math.round(cur + delta);
+    if (delta > 0) {
+      if (cur >= 40) return { ok: false, msg: '单人上限 40 分钟', value: cur };
+      var free = Math.max(0, Math.round(240 - minutesTotal(state)));
+      var target = Math.min(40, Math.round(cur + delta));
+      var want = target - cur;
+      if (want <= 0) return { ok: false, msg: '单人上限 40 分钟', value: cur };
+      if (want > free) {
+        // 空闲不足：从其他上场球员等额腾挪时间（优先分钟多的，扣到 0 为止）
+        var need = want - free;
+        var others = Object.keys(state.minutes)
+          .filter(function (n) { return n !== name && state.minutes[n] > 0; })
+          .map(function (n) { return { n: n, m: state.minutes[n] }; })
+          .sort(function (a, b) { return b.m - a.m; });
+        var movable = others.reduce(function (s, x) { return s + x.m; }, 0);
+        if (movable < need) {
+          target = Math.min(target, cur + free);
+          want = target - cur;
+          need = 0;
+        } else {
+          for (var oi = 0; oi < others.length && need > 0; oi++) {
+            var take = Math.min(others[oi].m, need);
+            state.minutes[others[oi].n] = Math.round((others[oi].m - take) * 10) / 10;
+            if (state.minutes[others[oi].n] <= 0) {
+              state.minutes[others[oi].n] = 0;
+              if (state.rotationGrid) delete state.rotationGrid[others[oi].n];
+            }
+            need -= take;
+          }
+        }
+      }
+      state.minutes[name] = Math.round(target * 10) / 10;
+      return { ok: true, msg: name + ' 设为 ' + state.minutes[name] + ' 分钟', value: state.minutes[name], total: minutesTotal(state) };
+    }
+    next = clamp(next, 0, 40);
+    state.minutes[name] = next;
+    return { ok: true, msg: name + ' 设为 ' + next + ' 分钟', value: next, total: minutesTotal(state) };
   }
 
   function rotationGridOf(state, name) {
@@ -3290,7 +3816,7 @@
     var p = makeProspect(rnd, {
       name: name,
       pos: prof.p, o: prof.o, age: prof.age, arch: archByKey(prof.arch),
-      pot: Math.min(99, prof.o + (prof.age <= 24 ? 3 : 0)), from: prof.from || '2K27档案',
+      pot: Math.min(99, prof.o + (prof.age <= 24 ? 3 : 0)), from: prof.from || '现役档案',
       badges: prof.badges
     });
     // 历史时代也按本次存档抽取潜力；范围由实际姓名和档案评分决定，
@@ -3302,7 +3828,7 @@
     p.first = name.split(' ')[0];
     p.last = name.split(' ').slice(1).join(' ') || name;
     p.t = team;
-    p.from = prof.from || ('2K27档案 · ' + (era ? era.label : ''));
+    p.from = prof.from || ('现役档案 · ' + (era ? era.label : ''));
     p.historic = true;
     p.archiveEra = era ? era.key : null;
     p.rookie = false;
@@ -3345,7 +3871,7 @@
         var prof = {
           p: pos, o: o, age: age, arch: (star && star.arch) || archForPos(pos),
           h: pl.h, pz: pl.pz || pos,
-          from: '2K27 MyNBA · ' + (data.note || era.label)
+          from: 'MyNBA · ' + (data.note || era.label)
         };
         base.push(makeArchivePlayer(pl.n, ab, prof, era, rnd));
         take++;
@@ -3355,7 +3881,7 @@
       base: base, extras: extra,
       info: {
         used: base.length, pool: base.length, perTeam: teamKeys.length ? Math.round(base.length / teamKeys.length) : 0,
-        reserve: 0, teams: teamKeys.length, eras: {}, label: '2K27 MyNBA 年代名单',
+        reserve: 0, teams: teamKeys.length, eras: {}, label: 'MyNBA 年代名单',
         source: data.source || '', note: data.note || '', filled: []
       }
     };
@@ -3448,7 +3974,7 @@
       info: {
         used: extras.length, pool: pool.length, perTeam: ARCHIVE_PER_TEAM,
         reserve: extras.filter(function (p) { return !p.t; }).length,
-        eras: eraStats, label: '2K27档案混入'
+        eras: eraStats, label: '档案混入'
       }
     };
   }
@@ -4120,9 +4646,7 @@
   }
 
   function rookieSalary(state, pickNo) {
-    var e = eraOf(state);
-    var v = e.cap * 0.073 * Math.pow(0.93, Math.max(0, pickNo - 1));
-    return Math.max(e.minSalary, round2(v));
+    return rookieScaleSalary(state, pickNo);
   }
 
   function currentDraftPick(state) {
@@ -4158,8 +4682,16 @@
       fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0
     };
     state.contracts = state.contracts || {};
+    var pickNo = pick ? pick.pick : 60;
+    var firstRound = !!(pick && pick.round === 1);
+    var e0 = eraOf(state);
     state.contracts[prospect.n] = {
-      salary: rookieSalary(state, pick ? pick.pick : 60), years: 4, type: 'rookie', bird: true, option: true
+      // 首轮：真实 rookie scale（4 年，前 2 年保障，第 3/4 年球队选项）；二轮/落选：底薪
+      salary: firstRound ? rookieScaleSalary(state, pickNo) : e0.minSalary,
+      years: firstRound ? 4 : 1 + (pickNo <= 40 ? 1 : 0),
+      type: firstRound ? 'rookie' : 'min',
+      bird: true, option: firstRound, guaranteed: firstRound ? 2 : 0,
+      signedSeason: state.season
     };
     state.draft.log.push({ pick: pick ? pick.pick : null, round: pick ? pick.round : null, team: team, n: prospect.n, o: prospect.o, pot: prospect.pot });
     addNews(state, '选秀', teamShort(state, team) + ' 在第 ' + (pick ? pick.pick : '?') + ' 顺位选中 ' + prospect.n + '（' + prospect.p + '，潜力 ' + prospect.grade + '）');
@@ -4397,16 +4929,13 @@
   }
 
   function freeAgentAsk(state, p) {
-    var e = eraOf(state);
-    var base = salaryOf(p) * state.salaryScale;
-    var ageF = p.age >= 34 ? 0.78 : p.age >= 31 ? 0.9 : p.age <= 24 ? 1.08 : 1;
-    var potF = 1 + Math.max(0, (p.pot || p.o) - p.o) * 0.012;
-    return Math.max(e.minSalary, round2(base * ageF * potF * 1.03));
+    return negotiationBand(state, p, { freeAgent: true }).ask;
   }
   function freeAgentInterest(state, p, salary, years, role, team, birdInfo) {
     team = team || state.user;
     var e = eraOf(state);
-    var ask = freeAgentAsk(state, p);
+    var band = negotiationBand(state, p, { freeAgent: true });
+    var ask = band.ask, floor = band.floor;
     var ratio = salary / Math.max(0.01, ask);
     var roleBonus = { core: 8, starter: 4, rotation: 0, bench: -5 }[role] || 0;
     var t = state.trust || { players: 60, agents: 55 };
@@ -4419,15 +4948,31 @@
     var yearsBonus = years >= 5 ? 5 : years >= 4 ? 4 : years >= 3 ? 3 : years === 2 ? 1 : -1;
     var rights = birdInfo || faBirdRights(state, p, team);
     var birdBonus = rights ? (rights.bird ? 7 : rights.earlyBird ? 4 : 1) : 0;
-    var score = (ratio - 1) * 120 + roleBonus + appeal + winnerBonus + yearsBonus + birdBonus;
+    // 报价落在「底线 floor ~ 要价 ask」之间线性折算兴趣；低于底线直接负分，可触发还价。
+    var span = Math.max(0.01, ask - floor);
+    var pos = (salary - floor) / span;
+    var score = pos * 70 + roleBonus + appeal + winnerBonus + yearsBonus + birdBonus;
+    // 低能力（<78）且年满 26 岁的实用球员，对底薪报价有中等概率接受（掷骰）；本就愿意的自然接受。
+    var ovr = Number(p.o) || 70;
+    var age = Number(p.age) || 27;
+    var minDeal = salary <= e.minSalary + 0.01;
+    var veteranMin = ovr < FA_RULES.minVeteranOvr && age > FA_RULES.minVeteranAge;
     var counter = state.freeAgency && state.freeAgency.counterOffers && state.freeAgency.counterOffers[p.n];
     var counterRound = counter ? counter.round || 1 : 0;
     var canCounter = score >= FA_RULES.counterMinInterest && score < 0 && counterRound < FA_RULES.counterRound;
     var boost = clamp(0.02 + (0 - score) / 100, FA_RULES.counterMinWageBoost, FA_RULES.counterMaxWageBoost);
     var counterSalary = canCounter ? round2(Math.min(e.maxSalary, Math.max(ask, salary * (1 + boost)))) : null;
+    var accepted = score >= 0;
+    var minVeteranRoll = false;
+    if (minDeal && veteranMin) {
+      minVeteranRoll = Math.random() < FA_RULES.minVeteranMinChance;
+      accepted = accepted || minVeteranRoll;
+    }
     var label = score >= 18 ? '很感兴趣' : score >= 4 ? '愿意谈' : score >= -8 ? '犹豫' : canCounter ? '可还价' : '无意';
+    if (accepted && minVeteranRoll && label === '无意') label = '愿意谈';
     return {
-      ask: ask, ratio: ratio, score: score, label: label, accepted: score >= 0,
+      ask: ask, floor: floor, fair: band.fair, ratio: ratio, score: score, label: label, accepted: accepted,
+      minVeteran: veteranMin && minDeal, minVeteranRoll: minVeteranRoll,
       counter: canCounter, counterSalary: counterSalary, counterYears: years,
       bird: !!(rights && rights.bird), birdLabel: rights ? faBirdLabel(rights.years) : '无伯德权'
     };
@@ -5147,13 +5692,20 @@
     var e = ERAS[eraKey] || ERAS.modern2026;
     var ps = (DATA.players || []).filter(function (p) { return p.t === abbr; });
     var ovr = Math.round(ps.slice(0, 5).reduce(function (a, p) { return a + p.o; }, 0) / Math.max(1, Math.min(5, ps.length)));
-    var payroll = round1(ps.reduce(function (s, p) { return s + salaryOf(p) * (e.cap / BASE_CAP); }, 0));
+    var payroll = round1(ps.reduce(function (s, p) { return s + marketValueForEra(eraKey, p); }, 0));
     var star = ps.slice().sort(function (a, b) { return b.o - a.o; })[0];
     var space = round1(e.cap - payroll);
     var type = e.secondApron && payroll > e.secondApron ? 'capHell'
       : ovr >= 88 ? 'contender' : ovr >= 84 ? 'winNow' : ovr >= 80 ? 'retool' : 'rebuild';
     var title = { capHell: '第二土豪线困局', contender: '争冠窗口', winNow: '赢在当下', retool: '重塑轮换', rebuild: '重建起步' }[type];
-    return { team: abbr, type: type, title: title, ovr: ovr, payroll: payroll, capSpace: space, star: star ? star.n : '—', era: e };
+    var objective = {
+      capHell: '薪资已越过第二土豪线：先把总薪资压下来，交易与签约才活得过来。',
+      contender: '阵容已是争冠级，老板要求至少打进分区决赛；补强只能靠中产和底薪。',
+      winNow: '围绕 ' + (star ? star.n : '核心') + ' 冲击第二轮，必要时用未来选秀权换即战力。',
+      retool: '清理溢价合同，给年轻球员时间，目标附加赛/季后赛。',
+      rebuild: '积累年轻人与选秀权，先把薪资表和轮换都理顺。'
+    }[type];
+    return { team: abbr, type: type, title: title, objective: objective, ovr: ovr, payroll: payroll, capSpace: space, star: star ? star.n : '—', era: e };
   }
 
   function trustTick(state, game) {
@@ -5237,11 +5789,11 @@
     var state = {
       v: 7, season: 1, day: 0, phase: 'regular', user: userTeam, seed: seed, n: 0,
       lastAutoTrade: 0, lastLeagueTrade: 0, lastLeagueTradeCheck: 0,
-      era: era.key, eraInfo: era, startYear: era.startYear, salaryScale: era.cap / BASE_CAP,
+      era: era.key, eraInfo: era, startYear: era.startYear, salaryScale: era.cap / BASE_CAP, capScale: 1,
       teams: teams, sched: buildSchedule(seed, teams), players: {},
       playoffs: null, champion: null, history: [],
       news: [],
-      money: 10, approval: 62,
+      money: Math.round(10 * Math.sqrt(era.cap / BASE_CAP) * 100) / 100, approval: 62,
       facilities: { training: 1, medical: 1, scouting: 1, arena: 1 },
       staff: { coach: makeCoach(rnd, 66, 86), assist: makeAssistStaff(rnd), contracts: {}, badges: {} },
       assistMarket: makeAssistMarket(seed + 29),
@@ -5262,9 +5814,11 @@
       tradeBlock: { mine: [], league: {} }, tradeExceptions: [], transactions: [],
       tradeAi: {},
       office: {
-        tasks: [], pricing: { ticket: 50 }, revenue: { tickets: 0, jerseys: 0, total: 0 },
+        tasks: [], pricing: { ticket: Math.round(85 * Math.sqrt(era.cap / BASE_CAP)) }, revenue: { tickets: 0, jerseys: 0, total: 0 },
         history: [], admin: { tradeVeto: false, forceTrade: false, editPlayers: false, advanceDay: false },
-        upgrades: { scouting: 0, training: 0, negotiation: 0, analytics: 0 }
+        upgrades: { scouting: 0, training: 0, negotiation: 0, analytics: 0 },
+        // 新档已经是本时代刻度，记下尺度基准，避免 bridge 把它当成现代刻度老存档再乘一遍
+        moneyScaleAt: Math.round((era.cap / BASE_CAP) * 10000) / 10000
       },
       rivals: {}, hallOfFame: [], injuryHistory: [], agingLog: [], awardsHistory: [], daily: {},
       progressionApplied: false, progressionSeason: null,
@@ -5292,7 +5846,7 @@
     state.scenario = state.scenarios[userTeam];
     addNews(state, '球队', '新赛季开始，' + teamName(state, userTeam) + ' 的目标是 ' + state.goals.wins + ' 胜并' + state.goals.playoff);
     addNews(state, '联盟', era.label + '（' + era.years + '）开局：工资帽 ' + era.cap + 'M，' + era.note);
-    if (archive) addNews(state, '联盟', (archive.info.source || '2K27 MyNBA 年代名单') + '：' + archive.info.used + ' 名年代球员进入 ' + (archive.info.teams || Object.keys(teams).length) + ' 队，每队约 ' + archive.info.perTeam + ' 人；现役球员不混入历史时代。');
+    if (archive) addNews(state, '联盟', (archive.info.source || 'MyNBA 年代名单') + '：' + archive.info.used + ' 名年代球员进入 ' + (archive.info.teams || Object.keys(teams).length) + ' 队，每队约 ' + archive.info.perTeam + ' 人；现役球员不混入历史时代。');
     var pre = Object.keys(teams).map(function (ab) { return { ab: ab, o: teamOvr(ab) }; })
       .sort(function (a, b) { return b.o - a.o; }).slice(0, 5);
     addNews(state, '联盟', '季前战力榜：' + pre.map(function (x, i) { return (i + 1) + '. ' + x.ab; }).join('　'));
@@ -5423,6 +5977,8 @@
         simDay = g.d;
         if (simDay > state.day) state.day = simDay;
         processLeagueAITrades(state, simDay);
+        maybeAiOffer(state, simDay);
+        maybeRumor(state, simDay);
       }
       playGame(state, g, true);
       played++;
@@ -5432,6 +5988,8 @@
     if (day > state.day) state.day = day;
     // 没有比赛的日子也要补上交易节拍与截止日。
     processLeagueAITrades(state, day);
+    maybeAiOffer(state, day);
+    maybeRumor(state, day);
     runAutoTrade(state);
     failExpiredOfficeTasks(state);
     return played;
@@ -5868,8 +6426,11 @@
     var allDef = list.slice().sort(function (a, b) {
       return (b.stl * 1.8 + b.blk * 2.2 + b.reb * 0.2) - (a.stl * 1.8 + a.blk * 2.2 + a.reb * 0.2);
     }).slice(0, 10);
+    var allNba1 = allNba.slice(0, 5), allNba2 = allNba.slice(5, 10), allNba3 = allNba.slice(10, 15);
+    var allDef1 = allDef.slice(0, 5), allDef2 = allDef.slice(5, 10);
     var allRookie = royPool.slice().sort(function (a, b) { return b.impact - a.impact; }).slice(0, 10);
-    return { season: state.season, mvp: mvp, dpoy: dpoy, roy: roy, sixth: sixth, allNba: allNba, allDef: allDef, allRookie: allRookie };
+    return { season: state.season, mvp: mvp, dpoy: dpoy, roy: roy, sixth: sixth, allNba: allNba, allDef: allDef,
+      allNba1: allNba1, allNba2: allNba2, allNba3: allNba3, allDef1: allDef1, allDef2: allDef2, allRookie: allRookie };
   }
 
   function recordAwards(state) {
@@ -5879,15 +6440,7 @@
     if (a.mvp) addNews(state, '奖项', '第 ' + state.season + ' 赛季 MVP：' + a.mvp.n + '（' + a.mvp.t + '）');
     if (a.dpoy) addNews(state, '奖项', '最佳防守球员：' + a.dpoy.n + '（' + a.dpoy.t + '）');
     if (a.roy) addNews(state, '奖项', '最佳新秀：' + a.roy.n + '（' + a.roy.t + '）');
-    // 名人堂：36 岁以上且生涯荣誉足够的球员（简化）
-    Object.keys(state.players).forEach(function (n) {
-      var p = state.players[n], meta = DATA.players.filter(function (x) { return x.n === n; })[0];
-      if (!meta || meta.age < 36) return;
-      var score = (meta.o - 75) * 2 + p.gp / 82 * 10;
-      if (score >= 26 && !state.hallOfFame.some(function (h) { return h.n === n; })) {
-        state.hallOfFame.push({ n: n, season: state.season, o: meta.o, gp: p.gp, note: '生涯荣誉与数据达到入选标准' });
-      }
-    });
+    // 名人堂只在球员退役时由 retirePlayer 按生涯荣誉/评分判定，现役球员不在此入选。
     return a;
   }
 
@@ -6782,8 +7335,13 @@
     };
     state.retired.unshift(rec);
     if (state.retired.length > 200) state.retired.length = 200;
-    if (!state.hallOfFame.some(function (x) { return x.n === p.n; }) && careerScore(c) >= 62) {
-      state.hallOfFame.push({ n: p.n, season: state.season, o: p.o, gp: c.totals.gp, note: '生涯荣誉与数据达到入选标准' });
+    // 名人堂（退役后判定，满足任一即可）：MVP/DPOY、两次以上最佳阵、生涯综合评分达标，或年满 36 岁且评分/场次达标；随队夺冠的边缘轮换不单独入选。
+    var aw = c.awards || {};
+    var hofByHonor = (aw.mvp || 0) > 0 || (aw.dpoy || 0) > 0 || (aw.allNba || 0) >= 2;
+    var hofByScore = careerScore(c) >= 45;
+    var hofByVeteran = (p.age || 0) >= 36 && ((p.o - 75) * 2 + (c.totals.gp || 0) / 82 * 10) >= 26;
+    if (!state.hallOfFame.some(function (x) { return x.n === p.n; }) && (hofByHonor || hofByScore || hofByVeteran)) {
+      state.hallOfFame.push({ n: p.n, season: state.season, o: p.o, gp: c.totals.gp, note: '生涯荣誉、综合评分或老将资历达到入选标准' });
     }
     state.assignments = state.assignments || {};
     state.assignments[p.n] = '';
@@ -6837,11 +7395,18 @@
       teamName(state, state.user) + ' ' + ut.w + '-' + ut.l + (poMet ? '，完成季后赛目标' : '，未完成季后赛目标'));
 
     state.season++;
+    // 工资帽随年份推进：增长率按时代各自设定（80 年代 10% 左右，现代 5% 左右）
+    state.capScale = Math.round((state.capScale || 1) * (1 + capGrowthNext(state)) * 10000) / 10000;
+    capScaleApply(state);
     state.day = 0;
     state.lastGrantWeek = 0;
     state.lastAutoTrade = 0;
     state.lastLeagueTrade = 0;
     state.lastLeagueTradeCheck = 0;
+    state.deadlinePromptedSeason = null;
+    state.aiOffer = null;
+    state.aiOfferBan = null;
+    state.aiOfferBanSeason = null;
     state.phase = 'regular';
     state.offseasonStage = null;
     state.draft = null;
@@ -7250,9 +7815,9 @@
     s.tradeBlock = s.tradeBlock || { mine: [], league: {} };
     s.tradeExceptions = s.tradeExceptions || [];
     s.transactions = s.transactions || [];
-    s.office = s.office || { tasks: [], pricing: { ticket: 50 }, revenue: { tickets: 0, jerseys: 0, total: 0 }, history: [], admin: {}, upgrades: {} };
+    s.office = s.office || { tasks: [], pricing: null, revenue: { tickets: 0, jerseys: 0, total: 0 }, history: [], admin: {}, upgrades: {} };
     s.office.tasks = s.office.tasks || [];
-    s.office.pricing = s.office.pricing || { ticket: 50 };
+    s.office.pricing = s.office.pricing || { ticket: Math.round(85 * Math.sqrt(((s.eraInfo || {}).cap || 180) / 180)) };
     s.office.revenue = s.office.revenue || { tickets: 0, jerseys: 0, total: 0 };
     s.office.history = s.office.history || [];
     s.office.admin = Object.assign({ tradeVeto: false, forceTrade: false, editPlayers: false, advanceDay: false }, s.office.admin || {});
@@ -7266,6 +7831,14 @@
     s.retired = s.retired || [];
     s.pickSwaps = s.pickSwaps || [];
     s.daily = s.daily || {};
+    // 名人堂只收录已退役球员：清掉旧存档里被旧逻辑误入选的现役球员
+    s.hallOfFame = (s.hallOfFame || []).filter(function (h) {
+      if (!h || !h.n) return false;
+      if ((s.players || {})[h.n]) return false;
+      var cc = (s.careers || {})[h.n];
+      if (cc && !cc.retired) return false;
+      return true;
+    });
     if (s.staff) {
       s.staff.contracts = s.staff.contracts || {};
       s.staff.badges = s.staff.badges || {};
@@ -7283,7 +7856,9 @@
     }
     // v5: 时代 / 合同 / 选秀 / 自由市场 / 自动化 / GM 信任
     s.era = ERAS[s.era] ? s.era : 'modern2026';
+    s.capScale = s.capScale || 1;
     s.eraInfo = ERAS[s.era];
+    capScaleApply(s);
     s.startYear = s.eraInfo.startYear;
     s.salaryScale = s.salaryScale || (s.eraInfo.cap / BASE_CAP);
     s.auto = Object.assign({}, DEFAULT_AUTO, s.auto || {});
@@ -7374,7 +7949,7 @@
     CONF: CONF, DIV: DIV, CITY: CITY,
     ERAS: ERAS, ERA_ORDER: ERA_ORDER, DEFAULT_AUTO: DEFAULT_AUTO,
     ARCHIVE_ERAS: ARCHIVE_ERAS, ARCHIVE_PER_TEAM: ARCHIVE_PER_TEAM, archivePlan: archivePlan,
-    seasonLabel: seasonLabel, eraOf: eraOf,
+    seasonLabel: seasonLabel, yearLabelFor: yearLabelFor, eraOf: eraOf,
     playGame: playGame, nextUserGame: nextUserGame, gamesOnDay: gamesOnDay,
     simThrough: simThrough, simToUserGame: simToUserGame, simDay: simDay,
     finishDay: finishDay,
@@ -7396,7 +7971,7 @@
     hireCoach: hireCoach, upgradeFacility: upgradeFacility, newMarket: newMarket,
     playerBoard: playerBoard, teamBoard: teamBoard, powerRank: powerRank,
     addNews: addNews, deepestRound: deepestRound, makeGoals: makeGoals,
-    hireAssist: hireAssist, setRole: setRole, setMinutes: setMinutes,
+    hireAssist: hireAssist, setRole: setRole, setMinutes: setMinutes, minutesTotal: minutesTotal,
     staffEffects: staffEffects,
     ensureRoles: ensureRoles, ensureMinutes: ensureMinutes, setPlan: setPlan,
     assignScoutTask: assignScoutTask, resolveScoutTasks: resolveScoutTasks,
@@ -7422,6 +7997,8 @@
     prepareFreeAgency: prepareFreeAgency, offerFreeAgent: offerFreeAgent,
     unsignedPlayers: unsignedPlayers, signUnsigned: signUnsigned,
     freeAgentAsk: freeAgentAsk, freeAgentInterest: freeAgentInterest,
+    fairSalary: fairSalary, negotiationBand: negotiationBand, marketValueForEra: marketValueForEra,
+    realSalaryOf: realSalaryOf, rookieScaleSalary: rookieScaleSalary, contractSalary: contractSalary,
     aiFreeAgency: aiFreeAgency, finishFreeAgency: finishFreeAgency,
     confirmMoratorium: confirmMoratorium, acceptCounterOffer: acceptCounterOffer,
     cancelPendingSigning: cancelPendingSigning, faBirdRights: faBirdRights,
@@ -7455,6 +8032,7 @@
     agingLog: agingLog, agePlayers: agePlayers, ensureProgressionMeta: ensureProgressionMeta, progressionPhase: progressionPhase, peakRangeFor: peakRangeFor, potentialRangeFor: potentialRangeFor, potentialGradeFor: potentialGradeFor, INJURY_TYPES: INJURY_TYPES,
     applyAttributeDelta: applyAttributeDelta, attributePointBudget: attributePointBudget,
     ratingWeights: ratingWeights, ratingDeltaOfChanges: ratingDeltaOfChanges,
+    aiOfferBanTeam: aiOfferBanTeam, maybeAiOffer: maybeAiOffer, resolveAiOffer: resolveAiOffer, maybeRumor: maybeRumor, RUMOR_TEMPLATES: RUMOR_TEMPLATES, AI_TRADE_DEADLINE_DAY: AI_TRADE_DEADLINE_DAY,
     ratingSensitivity: ratingSensitivity, potentialGrade: potentialGrade,
     progressExplicitBadges: progressExplicitBadges, badgeSnapshotOf: badgeSnapshotOf, badgeTrainingGain: badgeTrainingGain,
     rollInjury: rollInjury, setInjury: setInjury, tickInjuries: tickInjuries, maybeInjure: maybeInjure, maybeInjureTeam: maybeInjureTeam,

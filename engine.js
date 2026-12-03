@@ -73,18 +73,28 @@
     var bench = pool.filter(function (p) { return !used[p.n]; }).slice(0, size - 5);
     var rot = starters.concat(bench).slice(0, size);
 
-    // 自定义轮换：按给定分钟数分配（总量补足/压缩到 240，单人 4~40 分钟）
+    // 自定义轮换：按给定分钟数分配（总量补足/压缩到 240，单人 0~40 分钟；0 为坐板凳）
     if (mode === 'custom' && customMinutes) {
+      var inRot = {};
+      rot.forEach(function (p) { inRot[p.n] = 1; });
+      // 并入被手动设定 >0 分钟、但不在默认轮换池里的本队球员
+      Object.keys(customMinutes).forEach(function (n) {
+        var cm = +customMinutes[n];
+        if (!cm || inRot[n]) return;
+        var host = null;
+        for (var pi = 0; pi < players.length; pi++) if (players[pi].n === n) { host = players[pi]; break; }
+        if (host) { rot.push(host); inRot[n] = 1; }
+      });
       var raw = rot.map(function (p) {
         var m = customMinutes[p.n];
-        return m == null ? 22 : Math.max(4, Math.min(40, +m || 0));
+        return m == null ? 22 : Math.max(0, Math.min(40, +m || 0));
       });
       var sum = raw.reduce(function (a, b) { return a + b; }, 0) || 1;
       if (sum > 240) {
         for (var c0 = 0; c0 < raw.length; c0++) raw[c0] = raw[c0] * 240 / sum;
       } else {
         for (var pass = 0; pass < 4 && sum < 239.5; pass++) {
-          var head = raw.map(function (v) { return Math.max(0, 40 - v); });
+          var head = raw.map(function (v) { return v > 0 ? Math.max(0, 40 - v) : 0; });
           var hs = head.reduce(function (a, b) { return a + b; }, 0);
           if (hs < 0.01) break;
           var add = 240 - sum;
