@@ -206,6 +206,8 @@
         morale: 55
       },
       log: (saved.log || []).slice(),
+      // 选秀权直接引用存档数组：交易成交后由 office-model 改 owner，存档即时生效。
+      picks: S.picks || [],
       record: {
         wins: num((S.teams[user] || {}).w, 0),
         losses: num((S.teams[user] || {}).l, 0)
@@ -327,6 +329,7 @@
 
   function sync(fo, S) {
     if (!fo || !S) return S;
+    if (fo.picks) S.picks = fo.picks;
     S.money = round2(fo.money);
     S.approval = round2(fo.trust.owner);
     S.trust = Object.assign({}, S.trust || {}, {

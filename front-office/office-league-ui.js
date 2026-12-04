@@ -28,6 +28,8 @@
     tradeTeam: 'BOS',
     give: [],
     get: [],
+    givePicks: [],
+    getPicks: [],
     tradeResult: null,
     fa: null,
     offerSalary: 0,
@@ -1012,6 +1014,8 @@
       if (pendingOffer.team) ui.tradeTeam = pendingOffer.team;
       ui.give = (pendingOffer.give || []).slice();
       ui.get = (pendingOffer.get || []).slice();
+      ui.givePicks = (pendingOffer.givePicks || []).map(function (p) { return typeof p === 'string' ? p : pickKey(p); });
+      ui.getPicks = (pendingOffer.getPicks || []).map(function (p) { return typeof p === 'string' ? p : pickKey(p); });
       ui.tradeResult = null;
       pendingOffer = null;
     }
@@ -1399,10 +1403,12 @@
 
     var giveRows = mine.map(function (p) { return checkRow(p, 'give'); }).join('');
     var getRows = theirs.map(function (p) { return checkRow(p, 'get'); }).join('');
-    var giveValue = FO.packageValue(fo, ui.give);
-    var getValue = FO.packageValue(fo, ui.get);
-    var giveSalary = FO.packageSalary(fo, ui.give);
-    var getSalary = FO.packageSalary(fo, ui.get);
+    var giveAssets = ui.give.concat(pickAssets(ui.givePicks));
+    var getAssets = ui.get.concat(pickAssets(ui.getPicks));
+    var giveValue = FO.packageValue(fo, giveAssets);
+    var getValue = FO.packageValue(fo, getAssets);
+    var giveSalary = FO.packageSalary(fo, giveAssets);
+    var getSalary = FO.packageSalary(fo, getAssets);
     var ratio = giveValue / Math.max(1, getValue);
 
     return pageHead('交易', 'TRADE · 价值 / 需求 / 薪资配平 / 阵容上限',
@@ -1416,9 +1422,9 @@
           '<div class="fo27-panel flush"><div class="fo27-panel-h"><b>球员搜索器</b><span class="fo27-spacer"></span><span class="fo27-sub">实时筛选两侧名单</span></div>' +
             '<div class="fo27-form" style="padding:7px 8px"><input type="search" data-fo27-trade-search placeholder="输入球员姓名 / 位置，两侧名单同时过滤" style="width:100%;padding:7px 9px"></div></div>' +
           '<div class="fo27-panel flush"><div class="fo27-panel-h"><b>送出 · 我的资产</b><span class="fo27-spacer"></span><span class="fo27-sub">对方得到</span></div>' +
-            '<div class="fo27-check-list">' + giveRows + '</div>' + pickStrip(fo.userTeam, '我的选秀权') + '</div>' +
+            '<div class="fo27-check-list">' + giveRows + '</div>' + pickStrip(fo.userTeam, '我的选秀权', 'give') + '</div>' +
           '<div class="fo27-panel flush"><div class="fo27-panel-h"><b>得到 · 对方资产</b><span class="fo27-spacer"></span><span class="fo27-sub">对方送出</span></div>' +
-            '<div class="fo27-check-list">' + getRows + '</div>' + pickStrip(ui.tradeTeam, '对方选秀权') + '</div>' +
+            '<div class="fo27-check-list">' + getRows + '</div>' + pickStrip(ui.tradeTeam, '对方选秀权', 'get') + '</div>' +
         '</div>' +
         '<div class="fo27-trade-meta">' +
           '<div><span>薪资空间</span><b class="' + (cap.space >= 0 ? 'fo27-ok' : 'fo27-no') + '">' + money(cap.space) + '</b></div>' +
@@ -1443,12 +1449,33 @@
       '</div>';
   }
 
-  function pickStrip(abbr, label) {
-    var picks = ((ctx.S && ctx.S.picks) || []).filter(function (p) { return p.owner === abbr; }).slice(0, 8);
+  function pickKey(p) {
+    return p && (p.key || (p.year + '-R' + p.round + '-' + p.orig));
+  }
+
+  function pickAssets(keys) {
+    var all = (fo && fo.picks) || (ctx.S && ctx.S.picks) || [];
+    return (keys || []).map(function (key) {
+      var p = all.filter(function (x) { return pickKey(x) === key; })[0];
+      if (!p) return null;
+      return { type: 'pick', year: p.year, round: p.round, orig: p.orig, key: key, num: p.num };
+    }).filter(Boolean);
+  }
+
+  function pickStrip(abbr, label, side) {
+    var all = (fo && fo.picks) || (ctx.S && ctx.S.picks) || [];
+    var picks = all.filter(function (p) { return p.owner === abbr; })
+      .sort(function (a, b) { return a.year - b.year || a.round - b.round; })
+      .slice(0, 8);
+    var selected = side === 'give' ? ui.givePicks : ui.getPicks;
     var html = picks.length ? picks.map(function (p) {
-      return '<span class="fo27-pick">' + (p.year || '—') + ' <b>R' + (p.round || '?') + '</b></span>';
-    }).join('') : '<span class="fo27-pick">暂无登记</span>';
-    return '<div class="fo27-pick-strip"><span class="fo27-pick" style="border-color:transparent">' + esc(label) + '</span>' + html + '</div>';
+      var key = pickKey(p);
+      var on = selected.indexOf(key) >= 0;
+      var title = (p.year || '—') + ' ' + (p.round === 1 ? '首轮' : '次轮') + (p.orig ? ' · ' + p.orig : '');
+      return '<button type="button" class="fo27-pick' + (on ? ' on' : '') + '" data-fo27-pick="' + esc(key) + '" data-fo27-pick-side="' + side + '" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + esc(title) + '">' +
+        '<span>' + (p.year || '—') + '</span><b>R' + (p.round || '?') + '</b><small>' + esc(p.orig || '') + '</small><i>' + (on ? '✓' : '+') + '</i></button>';
+    }).join('') : '<span class="fo27-pick empty">暂无登记</span>';
+    return '<div class="fo27-pick-strip"><span class="fo27-pick-label">' + esc(label) + '<em>已选 ' + selected.length + '</em></span>' + html + '</div>';
   }
 
   function checkRow(p, side) {
@@ -1956,7 +1983,7 @@
       tr.onclick = function () { ui.fa = tr.dataset.fo27Fa; ui.offerSalary = 0; ui.contractResult = null; render(container, ctx.S, ctx.opts); };
     });
     container.querySelectorAll('[data-fo27-team]').forEach(function (row) {
-      row.onclick = function () { ui.tradeTeam = row.dataset.fo27Team; ui.get = []; ui.tradeResult = null; render(container, ctx.S, ctx.opts); };
+      row.onclick = function () { ui.tradeTeam = row.dataset.fo27Team; ui.get = []; ui.getPicks = []; ui.tradeResult = null; render(container, ctx.S, ctx.opts); };
     });
     var tradeSearch = container.querySelector('[data-fo27-trade-search]');
     if (tradeSearch) {
@@ -1991,10 +2018,21 @@
         render(container, ctx.S, ctx.opts);
       };
     });
+    container.querySelectorAll('[data-fo27-pick]').forEach(function (btn) {
+      btn.onclick = function (e) {
+        if (e) e.preventDefault();
+        var arr = btn.dataset.fo27PickSide === 'give' ? ui.givePicks : ui.getPicks;
+        var key = btn.dataset.fo27Pick;
+        var i = arr.indexOf(key);
+        if (i >= 0) arr.splice(i, 1); else arr.push(key);
+        ui.tradeResult = null;
+        render(container, ctx.S, ctx.opts);
+      };
+    });
     container.querySelectorAll('[data-fo27-change]').forEach(function (el) {
       el.onchange = function () {
         if (el.dataset.fo27Change === 'team') {
-          ui.tradeTeam = el.value; ui.get = []; ui.tradeResult = null; render(container, ctx.S, ctx.opts);
+          ui.tradeTeam = el.value; ui.get = []; ui.getPicks = []; ui.tradeResult = null; render(container, ctx.S, ctx.opts);
         } else if (el.dataset.fo27Change === 'city') {
           ui.city = el.value;
           if (ui.city !== 'atlanta' && ui.stadium === 'statefarm') ui.stadium = 'newarena';
@@ -2069,6 +2107,7 @@
       if (ui.rosterTeam && ui.rosterTeam !== fo.userTeam) {
         ui.tradeTeam = ui.rosterTeam;
         ui.get = [];
+        ui.getPicks = [];
       }
       ui.page = 'trade';
       render(ctx.container, ctx.S, ctx.opts);
@@ -2094,25 +2133,29 @@
       return;
     }
     if (act === 'eval') {
-      ui.tradeResult = FO.tradeDecision(fo, ui.tradeTeam, ui.give, ui.get);
+      ui.tradeResult = FO.tradeDecision(fo, ui.tradeTeam,
+        ui.give.concat(pickAssets(ui.givePicks)),
+        ui.get.concat(pickAssets(ui.getPicks)));
       render(ctx.container, ctx.S, ctx.opts);
       return;
     }
     if (act === 'execute') {
-      var tr = FO.executeTrade(fo, ui.tradeTeam, ui.give, ui.get);
+      var tr = FO.executeTrade(fo, ui.tradeTeam,
+        ui.give.concat(pickAssets(ui.givePicks)),
+        ui.get.concat(pickAssets(ui.getPicks)));
       ui.tradeResult = tr.decision;
-      if (tr.ok) { ui.give = []; ui.get = []; }
+      if (tr.ok) { ui.give = []; ui.get = []; ui.givePicks = []; ui.getPicks = []; }
       after(tr.msg);
       return;
     }
     if (act === 'force') {
       var tradeTeam = ui.tradeTeam;
-      var giveList = (ui.give || []).slice();
-      var getList = (ui.get || []).slice();
+      var giveList = ui.give.concat(pickAssets(ui.givePicks));
+      var getList = ui.get.concat(pickAssets(ui.getPicks));
       adUnlock('forceTrade', '强制交易', function () {
         var ft = FO.forceTrade(fo, tradeTeam, giveList, getList);
         ui.tradeResult = ft.decision;
-        if (ft.ok) { ui.give = []; ui.get = []; }
+        if (ft.ok) { ui.give = []; ui.get = []; ui.givePicks = []; ui.getPicks = []; }
         after(ft.msg);
       });
       return;

@@ -18,7 +18,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icon/app-icon-180.png?v=20261204-name2">
 <link rel="manifest" href="manifest.webmanifest?v=20261204-name2">
 <link rel="stylesheet" href="style.css?v=20261128-rz14">
-<link rel="stylesheet" href="front-office/office-league.css?v=20261129-fa3">
+<link rel="stylesheet" href="front-office/office-league.css?v=20261204-pick1">
 <style>
   /* 全屏容器顶部安全区：单一来源，避免与系统 safe-area 重复叠加
      --cbs-top  ：状态栏/刘海/容器顶栏的总高度（桌面为 0）
@@ -579,8 +579,12 @@
     .bc-court-shell{height:clamp(250px,34vh,320px);margin:0;flex:0 0 auto;order:1}
     .bc-commentary{height:clamp(210px,27vh,260px);min-height:210px;flex:0 0 auto;order:2}
     .bc-side{height:clamp(285px,36vh,340px);min-height:285px;max-height:340px;margin:0;flex:0 0 auto;order:3}
-    .bc-controls{position:static;margin:0;flex:0 0 auto;flex-direction:row;align-items:center;flex-wrap:wrap;gap:7px;order:4}
-    .bc-control-title{width:100%;margin-bottom:-2px}
+    .bc-controls{position:static;margin:0;flex:0 0 auto;display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:6px;order:4;padding:8px 10px}
+    .bc-control-title{display:none}
+    .bc-speed,.bc-actions{display:grid;width:100%;gap:5px;align-items:stretch}
+    .bc-speed{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .bc-actions{grid-template-columns:minmax(0,.75fr) minmax(0,1.55fr) minmax(0,.9fr)}
+    .bc-controls .chip{width:100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
     .bc-side .ov-foot{display:none}
     .bc-mobile-exit{display:flex;flex-direction:column;gap:6px;margin:0;flex:0 0 auto;order:5}
     .bc .finishbar{display:none!important}
@@ -603,6 +607,14 @@
     .bc-controls{padding:7px 9px;gap:5px}
     .bc-control-title{display:none}
     .bc-controls .chip{font-size:9.5px;padding:4px 7px}
+  }
+  @media(max-width:300px){
+    .bc-controls{padding:5px 8px;gap:3px}
+    .bc-speed,.bc-actions{gap:3px}
+    .bc-controls .ad-use::before{display:none}
+    .bc-controls .chip{min-height:28px!important;height:28px;padding:0 4px!important;font-size:9px;border-radius:8px}
+    .bc-mobile-exit{gap:4px}
+    .bc-mobile-exit .btn{min-height:32px!important;height:32px;padding:0 10px;font-size:11px;border-radius:8px}
   }
 
   .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1d2635;border:1px solid #33415a;
@@ -2433,11 +2445,11 @@
 <script src="lz-string.min.js?v=20261129-save1"></script>
 <script src="league.js?v=20261204-savefix2"></script>
 <script src="bc3d.js?v=20261129-bc3d2"></script>
-<script src="front-office/office-model.js?v=20261204-ext2"></script>
-<script src="front-office/office-league-bridge.js?v=20261130-sal3"></script>
+<script src="front-office/office-model.js?v=20261204-pick1"></script>
+<script src="front-office/office-league-bridge.js?v=20261204-pick1"></script>
 <script src="front-office/player-photos.js?v=20261128-rz14"></script>
 <script src="front-office/era-player-photos.js?v=20261128-rz14"></script>
-<script src="front-office/office-league-ui.js?v=20261204-pos1"></script>
+<script src="front-office/office-league-ui.js?v=20261204-pick1"></script>
 <script>
 (function(){
   const D = window.GAME_DATA, E = window.NBAEngine, LG = window.NBALeague;
@@ -3730,7 +3742,7 @@
       S.aiOffer = null;
       $('aiOfferPanel').classList.add('hidden');
       if(window.OfficeLeagueUI && window.OfficeLeagueUI.applyTradeOffer){
-        window.OfficeLeagueUI.applyTradeOffer({ team: o.from, give: tradeGive.slice(), get: tradeGet.slice() });
+        window.OfficeLeagueUI.applyTradeOffer({ team: o.from, give: tradeGive.slice(), get: tradeGet.slice(), givePicks: tradeGivePicks.slice(), getPicks: tradeGetPicks.slice() });
       }
       officeStartPage = 'trade';
       view('vOffice');
@@ -6591,12 +6603,12 @@
     tradeGivePicks = (o.givePicks||[]).slice();
     tradeGetPicks = (o.getPicks||[]).slice();
     closeTradeFinder();
-    // 套用后落到行政办公室 · 交易页：球员带过去，选秀权在那边按需另选
+    // 套用后落到行政办公室 · 交易页：球员和选秀权都带过去，可继续增减
     if(window.OfficeLeagueUI && window.OfficeLeagueUI.applyTradeOffer){
-      window.OfficeLeagueUI.applyTradeOffer({ team: o.other, give: tradeGive.slice(), get: tradeGet.slice() });
+      window.OfficeLeagueUI.applyTradeOffer({ team: o.other, give: tradeGive.slice(), get: tradeGet.slice(), givePicks: tradeGivePicks.slice(), getPicks: tradeGetPicks.slice() });
       officeStartPage = 'trade';
       view('vOffice');
-      toast((o.accepted ? '已套用可谈报价，可在交易页微调' : '已套用接近报价，对方当前会拒绝，需调整') + (o.givePicks && o.givePicks.length || o.getPicks && o.getPicks.length ? '；选秀权请另行勾选' : ''));
+      toast((o.accepted ? '已套用可谈报价，可在交易页微调' : '已套用接近报价，对方当前会拒绝，需调整') + (o.givePicks && o.givePicks.length || o.getPicks && o.getPicks.length ? '；选秀权已同步勾选' : ''));
     } else {
       toast('行政办公室未加载，报价已记录');
     }

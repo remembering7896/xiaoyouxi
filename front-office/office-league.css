@@ -384,9 +384,17 @@
 .fo27-check small { display: block; color: var(--fo-dim); font-size: 8.5px; margin-top: 1px; }
 .fo27-check em { color: var(--fo-muted); font-size: 9px; font-style: normal; text-align: right; white-space: nowrap; }
 .fo27-check em span { display: block; color: var(--fo-dim); font-size: 8.5px; }
-.fo27-pick-strip { display: flex; flex-wrap: wrap; gap: 4px; padding: 7px 8px; border-top: 1px solid var(--fo-line); }
-.fo27-pick { color: var(--fo-dim); font-size: 8.5px; border: 1px solid var(--fo-line); padding: 2px 4px; border-radius: 2px; }
-.fo27-pick b { color: var(--fo-gold2); font-weight: 650; }
+.fo27-pick-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 7px 8px; border-top: 1px solid var(--fo-line); }
+.fo27-pick-label { display: flex; align-items: center; gap: 4px; color: var(--fo-dim); font-size: 8.5px; margin-right: 2px; }
+.fo27-pick-label em { color: var(--fo-gold2); font-style: normal; font-size: 8px; }
+.fo27-pick { color: var(--fo-dim); font-size: 8.5px; border: 1px solid var(--fo-line); padding: 2px 5px; border-radius: 3px; background: rgba(255,255,255,.02); font-family: inherit; line-height: 1.2; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; }
+.fo27-pick:hover { border-color: var(--fo-gold); color: var(--fo-text); background: rgba(214,179,106,.08); }
+.fo27-pick.on { border-color: var(--fo-gold); color: var(--fo-text); background: rgba(214,179,106,.16); box-shadow: inset 0 0 0 1px rgba(214,179,106,.16); }
+.fo27-pick b { color: var(--fo-gold2); font-weight: 700; }
+.fo27-pick small { color: var(--fo-dim); font-size: 7px; letter-spacing: .02em; }
+.fo27-pick i { font-style: normal; color: var(--fo-gold2); font-size: 9px; line-height: 1; }
+.fo27-pick.empty { cursor: default; opacity: .6; }
+.fo27-pick.empty:hover { border-color: var(--fo-line); background: transparent; color: var(--fo-dim); }
 
 /* ---------- 总经理 ---------- */
 .fo27-gm { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 10px; align-items: start; }

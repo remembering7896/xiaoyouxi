@@ -594,7 +594,11 @@
       var p = playerByName(state, asset);
       return p ? tradeValue(p, state) : 0;
     }
-    if (asset.type === 'pick') return pickValue(asset.round || 1, asset.num || 1);
+    if (asset.type === 'pick') {
+      // 选秀权没有确定顺位时按首轮中段 / 次轮中段估算，避免默认 1 号签把价值抬到离谱。
+      var num = asset.num || (asset.round === 2 ? 45 : 15);
+      return pickValue(asset.round || 1, num);
+    }
     return 0;
   }
 
@@ -620,13 +624,31 @@
     return null;
   }
 
+  /* 交易资产里选秀权用对象表示：{ type:'pick', year, round, orig, key }。
+   * 这里只按 owner + key 找到存档里的真实选秀权，成交后改 owner 完成转移。 */
+  function pickKeyOf(p) {
+    return p && (p.key || (p.year + '-R' + p.round + '-' + p.orig));
+  }
+  function pickByName(state, asset, owner) {
+    var key = pickKeyOf(asset);
+    return (state.picks || []).filter(function (p) {
+      return pickKeyOf(p) === key && (!owner || p.owner === owner);
+    })[0] || null;
+  }
+  function movePick(state, asset, from, to) {
+    var p = pickByName(state, asset, from);
+    if (!p) return false;
+    p.owner = to;
+    return true;
+  }
+
   /* ============================== 交易 AI ============================== */
 
   function tradeDecision(state, otherAbbr, give, get) {
     give = give || [];
     get = get || [];
-    if (!give.length && !get.length) {
-      return { accepted: false, score: 0, threshold: 1, probability: 0, reasons: ['没有选择任何资产'], capOK: true, rosterOK: true };
+    if (!give.length || !get.length) {
+      return { accepted: false, score: 0, threshold: 1, probability: 0, reasons: ['双方都要至少选择 1 项资产'], capOK: true, rosterOK: true };
     }
 
     var other = teamOf(state, otherAbbr);
@@ -703,15 +725,22 @@
   function executeTrade(state, otherAbbr, give, get) {
     var d = tradeDecision(state, otherAbbr, give, get);
     if (!d.accepted) return { ok: false, decision: d, msg: '交易未通过：' + d.reasons.join('；') };
+    state.picks = state.picks || [];
     (give || []).forEach(function (a) {
-      if (typeof a !== 'string') return;
-      var p = playerByName(state, a);
-      if (p) p.t = otherAbbr;
+      if (typeof a === 'string') {
+        var p = playerByName(state, a);
+        if (p) p.t = otherAbbr;
+      } else if (a && a.type === 'pick') {
+        movePick(state, a, state.userTeam, otherAbbr);
+      }
     });
     (get || []).forEach(function (a) {
-      if (typeof a !== 'string') return;
-      var p = playerByName(state, a);
-      if (p) p.t = state.userTeam;
+      if (typeof a === 'string') {
+        var p = playerByName(state, a);
+        if (p) p.t = state.userTeam;
+      } else if (a && a.type === 'pick') {
+        movePick(state, a, otherAbbr, state.userTeam);
+      }
     });
     state.trust.agents = clamp(state.trust.agents + 1.2, 0, 100);
     state.trust.owner = clamp(state.trust.owner + 0.5, 0, 100);
@@ -726,31 +755,38 @@
     give = give || [];
     get = get || [];
     var d = tradeDecision(state, otherAbbr, give, get);
-    if (!give.length && !get.length) {
-      return { ok: false, decision: d, msg: '强制交易至少要选择一名球员。' };
+    if (!give.length || !get.length) {
+      return { ok: false, decision: d, msg: '强制交易双方都要至少选择一项资产。' };
     }
     if (!teamOf(state, otherAbbr) || otherAbbr === state.userTeam) {
       return { ok: false, decision: d, msg: '请选择一支其他球队作为交易对象。' };
     }
+    state.picks = state.picks || [];
     var moved = 0;
     (give || []).forEach(function (a) {
-      if (typeof a !== 'string') return;
-      var p = playerByName(state, a);
-      if (p && p.t === state.userTeam) {
-        p.t = otherAbbr;
-        moved++;
+      if (typeof a === 'string') {
+        var p = playerByName(state, a);
+        if (p && p.t === state.userTeam) {
+          p.t = otherAbbr;
+          moved++;
+        }
+      } else if (a && a.type === 'pick') {
+        if (movePick(state, a, state.userTeam, otherAbbr)) moved++;
       }
     });
     (get || []).forEach(function (a) {
-      if (typeof a !== 'string') return;
-      var p = playerByName(state, a);
-      if (p && p.t === otherAbbr) {
-        p.t = state.userTeam;
-        moved++;
+      if (typeof a === 'string') {
+        var p = playerByName(state, a);
+        if (p && p.t === otherAbbr) {
+          p.t = state.userTeam;
+          moved++;
+        }
+      } else if (a && a.type === 'pick') {
+        if (movePick(state, a, otherAbbr, state.userTeam)) moved++;
       }
     });
     if (!moved) {
-      return { ok: false, decision: d, msg: '没有可移动的球员，请先勾选双方资产。' };
+      return { ok: false, decision: d, msg: '没有可移动的球员或选秀权，请先勾选双方资产。' };
     }
     addLog(state, '强制交易完成：' + teamName(state, state.userTeam) + ' 与 ' + teamName(state, otherAbbr) + '，送出 ' + give.length + ' 项，得到 ' + get.length + ' 项（已跳过规则校验）。');
     recalcTeams(state);
