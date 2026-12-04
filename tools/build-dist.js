@@ -122,7 +122,7 @@ const SPLASH_CSS=`
 @keyframes bsRun{0%{transform:translateX(-130%)}100%{transform:translateX(340%)}}
 `;
 const SPLASH_HTML=`<div id="boot-splash" role="status" aria-live="polite">
-  <div class="bs-icon"><img src="assets/icon/app-icon-192.png" alt=""></div>
+  <div class="bs-icon"><img src="assets/icon/app-icon-192.png?v=20261204-name2" alt=""></div>
   <div class="bs-logo">我的篮球经理王朝</div>
   <div class="bs-sub">MY BASKETBALL DYNASTY</div>
   <div class="bs-bar"><i></i></div>
