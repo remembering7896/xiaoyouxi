@@ -1616,6 +1616,8 @@
     pointer-events:none;
   }
   .ad-use:disabled::before{opacity:.4}
+  /* 激励视频播放中：锁住所有“广告使用”按钮，避免并发触发 */
+  body.vatask-busy .ad-use{pointer-events:none;opacity:.55}
   .fo27-classic-head .mod-head{padding-right:156px}
   .fo27-rz-editbtn.ad-use{
     display:grid;
@@ -1900,7 +1902,7 @@
 <div class="wrap">
   <div class="topbar">
     <img class="topbar-mark" id="topbarMark" alt="" aria-hidden="true" onerror="this.style.display='none'">
-    <div class="brand"><b>MyNBA</b><span>NBA 数据 · 多时代 · 82 场 <em style="font-style:normal;color:#7ee2a8;font-size:11px">v2026.11.30-mobile13</em></span></div>
+    <div class="brand"><b>MyNBA</b><span>NBA 数据 · 多时代 · 82 场 <em style="font-style:normal;color:#7ee2a8;font-size:11px">v2026.11.30-mobile15</em></span></div>
     <div class="grow"></div>
     <span class="pill" id="seasonTag">2026-27 赛季</span>
     <span class="pill" id="teamTag">—</span>
@@ -2318,6 +2320,7 @@
 <script src="front-office/player-ages.js?v=20261128-ages2"></script>
 <script src="badges.js?v=20261129-bc3d2"></script>
   <script src="ad-gate.js?v=20261129-ads1"></script>
+  <script src="vatask.js?v=20261204-vt2"></script>
 <script src="engine.js?v=20261130-rot1"></script>
 <script src="lz-string.min.js?v=20261129-save1"></script>
 <script src="league.js?v=20261130-txt1"></script>
@@ -2326,7 +2329,7 @@
 <script src="front-office/office-league-bridge.js?v=20261130-sal3"></script>
 <script src="front-office/player-photos.js?v=20261128-rz14"></script>
 <script src="front-office/era-player-photos.js?v=20261128-rz14"></script>
-<script src="front-office/office-league-ui.js?v=20261130-txt1"></script>
+<script src="front-office/office-league-ui.js?v=20261204-ad2"></script>
 <script>
 (function(){
   const D = window.GAME_DATA, E = window.NBAEngine, LG = window.NBALeague;
@@ -2618,8 +2621,13 @@
     const el = $('toast'); el.textContent = t; el.classList.add('on');
     clearTimeout(el._t); el._t = setTimeout(()=>el.classList.remove('on'), 2200);
   }
-  /* 广告解锁入口：完整看完激励视频才执行 fn */
+  /* 广告解锁入口：完整看完激励视频才执行 fn。
+     优先虎扑 vatask 激励视频；不可用时回退 TapTap 广告网关 / 本地 mock。 */
   function adUnlock(key, label, fn){
+    if (typeof VATASK !== 'undefined' && VATASK.isAvailable()){
+      VATASK.rewardVideo(fn, function(msg){ toast(msg || '广告未完成，请完整观看后再领取'); });
+      return;
+    }
     if (typeof AD_GATE === 'undefined' || !AD_GATE.unlock){
       toast('广告组件未加载，请更新游戏后重试');
       return;

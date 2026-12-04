@@ -2193,8 +2193,14 @@
     }
   }
 
-  /* 广告解锁入口：完整看完激励视频才执行 fn */
+  /* 广告解锁入口：完整看完激励视频才执行 fn。
+     优先虎扑 vatask 激励视频；不可用时回退 TapTap 广告网关 / 本地 mock。 */
   function adUnlock(key, label, fn) {
+    var vt = root.VATASK;
+    if (vt && typeof vt.isAvailable === 'function' && vt.isAvailable() && typeof vt.rewardVideo === 'function') {
+      vt.rewardVideo(fn, function (msg) { after(msg || '广告未完成，请完整观看后再领取'); });
+      return;
+    }
     var gate = root.AD_GATE;
     if (gate && typeof gate.unlock === 'function') {
       gate.unlock(key, label, fn);
