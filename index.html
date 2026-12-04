@@ -2398,7 +2398,7 @@
   </div>
 </div>
 
-<script src="data.js"></script>
+<script src="data.js?v=20261204-pos1"></script>
 <script src="data/free-agents.js?v=20261129-fa3"></script>
 <script src="player-potential.js?v=20261129-retire1"></script>
 <script src="roster_2k27.js"></script>
@@ -2417,7 +2417,7 @@
 <script src="front-office/office-league-bridge.js?v=20261130-sal3"></script>
 <script src="front-office/player-photos.js?v=20261128-rz14"></script>
 <script src="front-office/era-player-photos.js?v=20261128-rz14"></script>
-<script src="front-office/office-league-ui.js?v=20261204-confirm1"></script>
+<script src="front-office/office-league-ui.js?v=20261204-pos1"></script>
 <script>
 (function(){
   const D = window.GAME_DATA, E = window.NBAEngine, LG = window.NBALeague;
@@ -5789,9 +5789,20 @@
     if(!d) return '';
     return `<span class="prog-delta ${d>0?'up':'down'}">${d>0?'▲':'▼'} ${Math.abs(d)}</span>`;
   }
-  function progPosText(pos){
+  function progPosText(p){
+    if(p && p.pz) return p.pz;
+    const raw = p && p.p != null ? p.p : p;
     const map = { PG:'控卫', SG:'分卫', SF:'小前', PF:'大前', C:'中锋' };
-    return String(pos || '—').replace(/PG|SG|SF|PF|C/g, x=>map[x] || x).replace(/\//g, '/');
+    const s = String(raw || '').toUpperCase().replace(/[^A-Z]/g, '');
+    const out = [];
+    for(let i=0;i<s.length;){
+      const two = s.slice(i,i+2);
+      if(map[two]){ out.push(map[two]); i += 2; continue; }
+      const one = s.charAt(i);
+      if(map[one]){ out.push(map[one]); i += 1; continue; }
+      i += 1;
+    }
+    return out.length ? out.join('/') : '—';
   }
   function progHeight(h){
     if(h == null || h === '') return '—';
@@ -5847,9 +5858,9 @@
       return `<div class="prog-detail-group"><div class="prog-detail-gh"><b>${esc(g.label)}</b></div><div class="prog-detail-rows">${rows}</div></div>`;
     }).join('');
     return `<div class="prog-tab-panel">
-      <div class="prog-tab-head"><b>球员详情</b><span>${esc(progPosText(p.p))} · ${p.age || '—'} 岁 · ${esc(progHeight(p.h))}</span></div>
+      <div class="prog-tab-head"><b>球员详情</b><span>${esc(progPosText(p))} · ${p.age || '—'} 岁 · ${esc(progHeight(p.h))}</span></div>
       <div class="prog-detail-info">
-        <div><span>位置</span><b>${esc(progPosText(p.p))}</b></div>
+        <div><span>位置</span><b>${esc(progPosText(p))}</b></div>
         <div><span>身高</span><b>${esc(progHeight(p.h))}</b></div>
         <div><span>体重</span><b>${p.wt ? p.wt + ' kg' : '—'}</b></div>
         <div><span>年龄</span><b>${p.age || '—'}</b></div>
@@ -5977,7 +5988,7 @@
         <div class="prog-portrait ${photo ? 'has-photo' : ''}"><div class="prog-face">${esc(ini)}</div>${photo ? `<img class="prog-player-photo" src="${esc(photo)}" alt="${esc(p.n)}" loading="lazy" onerror="this.remove();this.closest('.prog-portrait').classList.remove('has-photo')">` : ''}<div class="prog-jersey">${esc(teamAbbr)} · ${esc(p.p || '—')}</div></div>
         <div class="prog-ovr"><div class="prog-ring" style="--ovr:${p.o}"><div class="prog-ring-in"><b>${p.o}</b><span>综评</span></div></div>${progDeltaTag(ovrDelta)}</div>
         <div class="prog-bio">
-          <div class="prog-kicker">${esc(progPosText(p.p))} · ${esc(S.eraInfo && S.eraInfo.label || '王朝')}</div>
+          <div class="prog-kicker">${esc(progPosText(p))} · ${esc(S.eraInfo && S.eraInfo.label || '王朝')}</div>
           <h1>${esc(p.n)}</h1>
           <div class="prog-meta">身高 ${height} · ${p.age || '—'} 岁 · 潜力 ${progPotRangeText(p)}</div>
           <div class="prog-role">${esc(role)}</div>
@@ -6012,7 +6023,7 @@
           }).join('');
           return `<tr class="${row.n===progressSel?'sel':''}" data-prog-row="${esc(row.n)}">
             <td class="prog-name-cell"><span class="prog-pname">${esc(row.n)}</span></td>
-            <td class="prog-pos">${esc(progPosText(row.p))}</td>
+            <td class="prog-pos">${esc(progPosText(row))}</td>
             <td>${row.age || '—'}</td>
             <td class="${rd>0?'prog-grade up':rd<0?'prog-grade down':''}">${row.o}${progDeltaTag(rd)}</td>
             ${attrs}

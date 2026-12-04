@@ -380,18 +380,31 @@
     return v >= 85 ? 'a' : v >= 75 ? 'b' : v >= 65 ? 'c' : 'd';
   }
 
+  function positionCodes(pos) {
+    var s = String(pos || '').toUpperCase().replace(/[^A-Z]/g, '');
+    var out = [];
+    for (var i = 0; i < s.length;) {
+      var two = s.slice(i, i + 2);
+      if (POS_CN[two]) { out.push(two); i += 2; continue; }
+      var one = s.charAt(i);
+      if (POS_CN[one]) { out.push(one); i += 1; continue; }
+      i += 1;
+    }
+    return out;
+  }
+
   function posCn(pos) {
-    var s = String(pos || '').toUpperCase();
-    var keys = ['PG', 'SG', 'SF', 'PF', 'C'];
-    for (var i = 0; i < keys.length; i++) if (s.indexOf(keys[i]) >= 0) return POS_CN[keys[i]];
-    return '锋线';
+    var codes = positionCodes(pos);
+    return codes.length ? codes.map(function (c) { return POS_CN[c]; }).join('/') : '锋线';
+  }
+
+  function posText(p) {
+    var pz = p && String(p.pz || '').trim();
+    return pz || posCn(p && p.p);
   }
 
   function posKey(pos) {
-    var s = String(pos || '').toUpperCase();
-    var keys = ['PG', 'SG', 'SF', 'PF', 'C'];
-    for (var i = 0; i < keys.length; i++) if (s.indexOf(keys[i]) >= 0) return keys[i];
-    return 'SF';
+    return positionCodes(pos)[0] || 'SF';
   }
 
   function playerHeightInches(p) {
@@ -955,9 +968,9 @@
           '</div>' +
         '</div>' +
         '<div class="fo27-edit-info">' +
-          '<div class="fo27-edit-kicker">' + esc(posCn(p.p)) + ' · ' + Math.round(numberOr(p.age, 0)) + ' 岁 · ' + esc(heightText(p)) + ' · ' + weightOf(p) + 'kg</div>' +
+          '<div class="fo27-edit-kicker">' + esc(posText(p)) + ' · ' + Math.round(numberOr(p.age, 0)) + ' 岁 · ' + esc(heightText(p)) + ' · ' + weightOf(p) + 'kg</div>' +
           '<h2>' + esc(p.n) + '</h2>' +
-          '<div class="fo27-edit-meta"><span>' + esc(contractText(p)) + '</span><span>徽章 ' + badges.length + '</span><span>位置 ' + esc(p.p || 'SF') + '</span></div>' +
+          '<div class="fo27-edit-meta"><span>' + esc(contractText(p)) + '</span><span>徽章 ' + badges.length + '</span><span>位置 ' + esc(posText(p)) + '</span></div>' +
         '</div>' +
         '<div class="fo27-edit-ovr"><b>' + Math.round(numberOr(p.o, 0)) + '</b><span>总评</span></div>' +
       '</div>' +
@@ -1194,7 +1207,7 @@
 
   function rosterHero(p) {
     var g = gradeMap(p);
-    var pos = posCn(p.p);
+    var pos = posText(p);
     var overall = Math.round(numberOr(p.o, 0));
     var tags = topGradeLabels(p);
     var arch = playerArchetype(p);
@@ -1242,7 +1255,7 @@
     var rows = roster.map(function (x) {
       return '<tr class="' + (p && x.n === p.n ? 'on' : '') + '" data-fo27-player="' + esc(x.n) + '">' +
         '<td class="l fo27-rz-namecell">' + esc(x.n) + '</td>' +
-        '<td class="l fo27-rz-pos">' + esc(posCn(x.p)) + '</td>' +
+        '<td class="l fo27-rz-pos">' + esc(posText(x)) + '</td>' +
         '<td>' + Math.round(numberOr(x.age, 0)) + '</td>' +
         '<td class="fo27-rz-rating">' + Math.round(numberOr(x.o, 0)) + trendOf(x) + '</td>' +
         gradeCells(x) +
@@ -1442,7 +1455,7 @@
     var arr = side === 'give' ? ui.give : ui.get;
     var checked = arr.indexOf(p.n) >= 0;
     return '<label class="fo27-check"><input type="checkbox" data-fo27-check="' + side + '" data-name="' + esc(p.n) + '"' + (checked ? ' checked' : '') + '>' +
-      '<span class="fo27-grow"><b>' + esc(p.n) + '</b><small>' + esc(p.p) + ' · ' + p.age + ' 岁 · ' + p.o.toFixed(0) + '</small></span>' +
+      '<span class="fo27-grow"><b>' + esc(p.n) + '</b><small>' + esc(posText(p)) + ' · ' + p.age + ' 岁 · ' + p.o.toFixed(0) + '</small></span>' +
       '<em>' + money(p.contract.salary) + '</em></label>';
   }
 
@@ -1606,7 +1619,7 @@
       var extSalary = x.contract.extensionLength > 0 && x.contract.extensionSalary != null
         ? '<div class="fo27-sub">续约 ' + money(x.contract.extensionSalary) + '</div>' : '';
       return '<tr class="fo27-contract-row' + (selected && selected.n === x.n ? ' on' : '') + '" data-fo27-fa="' + esc(x.n) + '">' +
-        '<td class="l"><div class="fo27-player"><span class="fo27-avatar">' + esc(initials(x.n)) + '</span><div><b>' + esc(x.n) + '</b><small>' + esc(x.p) + ' · ' + x.age + ' 岁</small></div></div></td>' +
+        '<td class="l"><div class="fo27-player"><span class="fo27-avatar">' + esc(initials(x.n)) + '</span><div><b>' + esc(x.n) + '</b><small>' + esc(posText(x)) + ' · ' + x.age + ' 岁</small></div></div></td>' +
         '<td>' + x.o.toFixed(0) + '</td>' +
         '<td>' + money(x.contract.salary) + extSalary + '</td>' +
         '<td>' + contractOptionCn(x.contract.optionType) + '</td>' +
@@ -1629,7 +1642,7 @@
     var statusCls = eligible ? 'green' : status === '已续约' ? 'gold' :
       (status === '无伯德权' || status === '已过截止日' || status === '拒绝续约' || status === '试水自由市场') ? 'red' : '';
     var hero = '<div class="fo27-contract-hero"><span class="fo27-contract-avatar">' + esc(initials(p.n)) + '</span>' +
-      '<div><b>' + esc(p.n) + '</b><small>' + esc(p.p) + ' · ' + p.age + ' 岁 · 评分 ' + p.o.toFixed(0) + ' · 潜力 ' + p.pot + '</small></div>' +
+      '<div><b>' + esc(p.n) + '</b><small>' + esc(posText(p)) + ' · ' + p.age + ' 岁 · 评分 ' + p.o.toFixed(0) + ' · 潜力 ' + p.pot + '</small></div>' +
       '<span class="fo27-chip ' + statusCls + '">' + esc(status) + '</span></div>';
     var info = '<div class="fo27-kv" style="margin-top:8px">' +
       '<div><span>当前年薪</span><b>' + money(p.contract.salary) + '</b></div><div><span>当前剩余</span><b>' + p.contract.years + ' 年</b></div>' +
