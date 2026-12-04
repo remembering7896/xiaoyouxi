@@ -553,11 +553,42 @@
   .bc-side .card-h b{font-size:11.5px}
   .bc-side .tabs{display:flex;gap:3px}
   .bc-side .tab{font-size:9.5px;padding:4px 6px}
-  .bc-side .pane{flex:1;min-height:0;overflow:auto;padding:5px 9px 9px;display:none}
+  .bc-side .pane{flex:1;min-height:0;overflow:auto;padding:5px 9px 9px;display:none;scrollbar-width:thin;scrollbar-color:rgba(126,226,168,.35) transparent}
+  .bc-side .pane::-webkit-scrollbar{width:5px;height:5px}
+  .bc-side .pane::-webkit-scrollbar-thumb{background:rgba(126,226,168,.3);border-radius:4px}
   .bc-side .pane.on{display:block}
-  .bc-side .pane table{width:100%;table-layout:fixed;font-size:9.8px}
-  .bc-side .pane th,.bc-side .pane td{padding:3px 1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .bc-side .pane th:first-child,.bc-side .pane td:first-child{width:26%;text-align:left}
+  .bc-side .pane.box-pane{padding-left:0;padding-right:0}
+  .bc-side .pane.box-pane .bc-scroll-hint{padding-left:8px;padding-right:8px}
+  .bc-side .pane.box-pane th.nm,.bc-side .pane.box-pane td.nm{padding-left:8px}
+  .bc-side .pane table{width:100%;table-layout:fixed;font-size:9.8px;border-collapse:separate;border-spacing:0}
+  .bc-side .pane table.bc-box-table{min-width:558px}
+  .bc-side .pane th,.bc-side .pane td{padding:3px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;border-left:1px solid rgba(126,226,168,.07)}
+  .bc-side .pane th:first-child,.bc-side .pane td:first-child{border-left:0;text-align:left}
+  .bc-side .pane thead th{color:#8fb3ad;font-weight:800;background:rgba(126,226,168,.04)}
+  .bc-side .pane thead tr.grp th{font-size:8.5px;letter-spacing:.08em;color:#6f918c;background:rgba(126,226,168,.07)}
+  .bc-side .pane tbody td{color:#c7d8d4;font-variant-numeric:tabular-nums}
+  .bc-side .pane tbody tr:nth-child(even){background:rgba(126,226,168,.025)}
+  .bc-side .pane tbody tr:hover{background:rgba(126,226,168,.06)}
+  .bc-side .pane .nm{width:110px;min-width:110px;max-width:110px}
+  .bc-side .pane th.nm,.bc-side .pane td.nm{position:sticky;left:0;z-index:3;background:#0c161c;box-shadow:1px 0 0 rgba(126,226,168,.14)}
+  .bc-side .pane thead th.nm{z-index:5;background:#101d24}
+  .bc-side .pane thead tr.grp th.nm{background:#101d24}
+  .bc-side .pane tbody tr:nth-child(even) td.nm{background:#0e181e}
+  .bc-side .pane tfoot td.nm{background:#0c161c}
+  .bc-side .pane tfoot td{color:#8fb3ad;font-weight:700;border-top:1px solid rgba(126,226,168,.15)}
+  .bc-side .pane .bc-box-block{min-width:558px}
+  .bc-side .pane .bc-scroll-hint{display:none}
+  .bc-side .pane table.bc-box-table col.c-nm{width:110px}
+  .bc-side .pane table.bc-box-table col.c-min,
+  .bc-side .pane table.bc-box-table col.c-pts,
+  .bc-side .pane table.bc-box-table col.c-reb,
+  .bc-side .pane table.bc-box-table col.c-ast{width:42px}
+  .bc-side .pane table.bc-box-table col.c-fg{width:62px}
+  .bc-side .pane table.bc-box-table col.c-t3,
+  .bc-side .pane table.bc-box-table col.c-ft{width:52px}
+  .bc-side .pane table.bc-box-table col.c-stl,
+  .bc-side .pane table.bc-box-table col.c-blk,
+  .bc-side .pane table.bc-box-table col.c-to{width:38px}
   .bc-side .pane tfoot.tsum{display:none}
   .bc-side .ov-foot{margin-top:auto;padding:7px 9px}
   .bc-side .ov-foot .btn{width:100%;font-size:10px;padding:7px}
@@ -619,6 +650,7 @@
     .bc-actions{grid-template-columns:minmax(0,.75fr) minmax(0,1.55fr) minmax(0,.9fr)}
     .bc-controls .chip{width:100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
     .bc-side .ov-foot{display:none}
+    .bc-side .pane .bc-scroll-hint{display:block;position:sticky;left:0;z-index:6;padding:4px 2px 6px;color:#7f9f9a;font-size:9.5px;letter-spacing:.04em;white-space:nowrap;background:#0b141a;border-bottom:1px solid rgba(126,226,168,.08)}
     .bc-mobile-exit{display:flex;flex-direction:column;gap:6px;margin:0;flex:0 0 auto;order:5}
     .bc .finishbar{display:none!important}
   }
@@ -627,7 +659,7 @@
     .bc-board{padding:7px 9px;gap:6px;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.bc-team{gap:6px}.bc-team .ab{font-size:19px}.bc-team-logo{width:24px;height:24px}.bc-team .meta{display:none}.bc-score{gap:5px;font-size:28px}.bc-score i{font-size:16px}
     .bc-champion{width:calc(100% - 28px);max-width:340px;padding:14px 18px 13px;border-radius:15px}.bc-champion .cup{font-size:44px}.bc-champion b{font-size:17px}.bc-champion-kicker{font-size:8px}.bc-champion-score{font-size:10px}.bc-champion-mvp{margin-top:9px;padding-top:9px}.bc-champion-mvp b{font-size:14px}.bc-champion-mvp em{font-size:10px}
     .bc-court-shell{height:clamp(240px,32vh,300px)}.bc-court{transform:none}.bc-court-label{display:none}.bc-player{width:23px;height:23px;font-size:7px}.bc-player small{top:25px;font-size:7px;max-width:54px}
-    .bc-side{min-height:280px}.bc-side .card-h{padding:10px 12px}.bc-side .card-h b{font-size:13px}.bc-side .tab{font-size:10.5px;padding:5px 8px}.bc-side .pane{padding:7px 8px 9px}.bc-side .pane table{font-size:9.8px;letter-spacing:-.2px}.bc-side .pane th,.bc-side .pane td{padding:4px 1px}.bc-side .pane th:first-child,.bc-side .pane td:first-child{width:26%}
+    .bc-side{min-height:280px}.bc-side .card-h{padding:10px 12px}.bc-side .card-h b{font-size:13px}.bc-side .tab{font-size:10.5px;padding:5px 8px}.bc-side .pane{padding:7px 8px 9px}.bc-side .pane table{font-size:9.8px;letter-spacing:0}.bc-side .pane th,.bc-side .pane td{padding:4px 2px}.bc-side .pane .nm{width:98px;min-width:98px;max-width:98px}.bc-side .pane table.bc-box-table{min-width:530px}.bc-side .pane .bc-box-block{min-width:530px}.bc-side .pane table.bc-box-table col.c-nm{width:98px}.bc-side .pane table.bc-box-table col.c-t3,.bc-side .pane table.bc-box-table col.c-ft{width:44px}
     .bc-commentary{height:clamp(205px,26vh,245px);min-height:205px;padding:9px 11px}.bc-now{font-size:13.5px;white-space:normal;line-height:1.45;min-height:38px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.bc-feed{max-height:none}.bc-feed .line{font-size:11.5px;line-height:1.4;align-items:flex-start}.bc-feed .line .tx{white-space:normal}
     .bc-controls{padding:8px 10px}.bc-control-title{display:none}.bc-controls .chip{flex:1 1 auto}
   }
@@ -635,7 +667,7 @@
     .bc-court-shell{height:225px}
     .bc-board{padding:6px 7px;gap:4px}.bc-team{gap:5px}.bc-team .ab{font-size:17px}.bc-team-logo{width:20px;height:20px}.bc-score{gap:3px;font-size:25px}.bc-score i{font-size:15px}
     .bc-champion{max-width:calc(100% - 22px);padding:12px 14px 11px}.bc-champion .cup{font-size:38px}.bc-champion b{font-size:15px}.bc-champion-mvp b{font-size:13px}
-    .bc-side{min-height:255px}.bc-side .pane table{font-size:9.8px}.bc-side .pane th,.bc-side .pane td{padding:3px 0}.bc-side .pane th:first-child,.bc-side .pane td:first-child{width:27%}
+    .bc-side{min-height:255px}.bc-side .pane table{font-size:9.6px}.bc-side .pane th,.bc-side .pane td{padding:3px 2px}.bc-side .pane .nm{width:98px;min-width:98px;max-width:98px}.bc-side .pane table.bc-box-table col.c-nm{width:98px}
     .bc-commentary{height:195px;min-height:195px;padding:7px 9px}.bc-now{font-size:12.5px}.bc-feed .line{font-size:10.5px}
     .bc-controls{padding:7px 9px;gap:5px}
     .bc-control-title{display:none}
@@ -2234,7 +2266,7 @@
             <button class="tab" data-pane="q">分节</button>
           </div>
         </div>
-        <div class="pane on" id="paneBox"></div>
+        <div class="pane box-pane on" id="paneBox"></div>
         <div class="pane" id="paneQ"></div>
         <div class="ov-foot"><button class="btn ghost" id="ovShareHupu">分享到虎扑</button><button class="btn ghost" id="ovBack">返回联盟</button></div>
       </aside>
@@ -5017,8 +5049,11 @@
       ? cur.res.box[side]
       : Object.keys(cur.live[side]).map(k=>cur.live[side][k]).sort((a,b)=>b.min-a.min);
     const mk = (label, rows, abbr)=>{
-      let h = `<div class="tteam">${abbr} ${label}</div><table><thead><tr>
-        <th class="nm">球员</th><th>时</th><th>分</th><th>板</th><th>助</th><th>投</th><th>3</th><th>罚</th><th>断</th><th>帽</th><th>失</th></tr></thead><tbody>`;
+      let h = `<div class="bc-box-block"><div class="tteam">${abbr} ${label}</div><table class="bc-box-table"><colgroup>
+        <col class="c-nm"><col class="c-min"><col class="c-pts"><col class="c-reb"><col class="c-ast"><col class="c-fg"><col class="c-t3"><col class="c-ft"><col class="c-stl"><col class="c-blk"><col class="c-to">
+        </colgroup><thead><tr class="grp">
+        <th class="nm"></th><th colspan="4">基础</th><th colspan="3">投篮</th><th colspan="3">防守</th></tr>
+        <tr><th class="nm">球员</th><th title="出场时间">时间</th><th title="得分">得分</th><th title="篮板">篮板</th><th title="助攻">助攻</th><th title="投篮命中-出手">投篮</th><th title="三分命中-出手">三分</th><th title="罚球命中-出手">罚球</th><th title="抢断">抢断</th><th title="盖帽">盖帽</th><th title="失误">失误</th></tr></thead><tbody>`;
       let tp=0,tr=0,ta=0,tfgm=0,tfga=0,t3=0,t3a=0,tft=0,tfta=0,tst=0,tbl=0,tto=0;
       rows.forEach(s=>{
         tp+=s.pts; tr+=s.orb+s.drb; ta+=s.ast; tfgm+=s.fgm; tfga+=s.fga; t3+=s.tpm; t3a+=s.tpa; tft+=s.ftm; tfta+=s.fta;
@@ -5027,13 +5062,14 @@
           <td>${s.fgm}-${s.fga}</td><td>${s.tpm}-${s.tpa}</td><td>${s.ftm}-${s.fta}</td><td>${s.stl}</td><td>${s.blk}</td><td>${s.to}</td></tr>`;
       });
       h += `</tbody><tfoot class="tsum"><tr><td class="nm">合计</td><td></td><td>${tp}</td><td>${tr}</td><td>${ta}</td>
-        <td>${tfgm}-${tfga}</td><td>${t3}-${t3a}</td><td>${tft}-${tfta}</td><td>${tst}</td><td>${tbl}</td><td>${tto}</td></tr></tfoot></table>`;
+        <td>${tfgm}-${tfga}</td><td>${t3}-${t3a}</td><td>${tft}-${tfta}</td><td>${tst}</td><td>${tbl}</td><td>${tto}</td></tr></tfoot></table></div>`;
       return h;
     };
     const pane = $('paneBox');
     const st = pane ? pane.scrollTop : 0;
-    $('paneBox').innerHTML = mk('客队', src('away'), cur.game.a) + mk('主队', src('home'), cur.game.h);
-    if(pane) pane.scrollTop = st;
+    const sl = pane ? pane.scrollLeft : 0;
+    $('paneBox').innerHTML = '<div class="bc-scroll-hint">← 左右滑动查看完整数据 →</div>' + mk('客队', src('away'), cur.game.a) + mk('主队', src('home'), cur.game.h);
+    if(pane){ pane.scrollTop = st; pane.scrollLeft = sl; }
   }
   function renderOvQ(){
     if(!cur) return;
