@@ -1603,10 +1603,12 @@
         (status === '无伯德权' || status === '已过截止日' || status === '拒绝续约' || status === '试水自由市场') ? 'red' : '';
       var eligible = check.eligible;
       var ext = x.contract.extensionLength > 0 ? ' +' + x.contract.extensionLength : '';
+      var extSalary = x.contract.extensionLength > 0 && x.contract.extensionSalary != null
+        ? '<div class="fo27-sub">续约 ' + money(x.contract.extensionSalary) + '</div>' : '';
       return '<tr class="fo27-contract-row' + (selected && selected.n === x.n ? ' on' : '') + '" data-fo27-fa="' + esc(x.n) + '">' +
         '<td class="l"><div class="fo27-player"><span class="fo27-avatar">' + esc(initials(x.n)) + '</span><div><b>' + esc(x.n) + '</b><small>' + esc(x.p) + ' · ' + x.age + ' 岁</small></div></div></td>' +
         '<td>' + x.o.toFixed(0) + '</td>' +
-        '<td>' + money(x.contract.salary) + '</td>' +
+        '<td>' + money(x.contract.salary) + extSalary + '</td>' +
         '<td>' + contractOptionCn(x.contract.optionType) + '</td>' +
         '<td>' + x.contract.years + ' 年' + ext + '</td>' +
         '<td><span class="fo27-chip ' + statusCls + '">' + esc(status) + '</span><div class="fo27-sub">B' + check.birdYears + ' · 最长 ' + check.maxYears + ' 年</div></td>' +
@@ -1616,7 +1618,7 @@
       '<div class="fo27-panel-h"><b>本队阵容合同</b><span class="fo27-spacer"></span><span class="fo27-sub">薪资 / 选项 / 伯德 / 提前续约 · 点击球员查看</span></div>' +
       '<div class="fo27-table-wrap" style="max-height:430px"><table class="fo27-table fo27-contract-table"><thead><tr>' +
         '<th class="l">球员</th><th>评分</th><th>薪资</th><th>选项</th><th>合同</th><th>续约状态</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-      '<div class="fo27-contract-foot"><span>薪资总额 <b>' + money(sh.payroll) + '</b></span><span>工资帽空间 <b class="' + (sh.space >= 0 ? 'fo27-ok' : 'fo27-no') + '">' + money(sh.space) + '</b></span><span>税线 ' + (sh.tax ? money(sh.tax) : '无') + '</span></div></div>';
+      '<div class="fo27-contract-foot"><span>薪资总额 <b>' + money(sh.payroll) + '</b></span><span title="按现有合同和续约生效赛季估算，不含自由球员占位">下季薪资 <b>' + money(sh.nextPayroll) + '</b><small> 按合同估算</small></span><span>工资帽空间 <b class="' + (sh.space >= 0 ? 'fo27-ok' : 'fo27-no') + '">' + money(sh.space) + '</b></span><span>税线 ' + (sh.tax ? money(sh.tax) : '无') + '</span></div></div>';
   }
 
   function contractPanel(p, ask, fx, check) {
@@ -1633,9 +1635,15 @@
       '<div><span>当前年薪</span><b>' + money(p.contract.salary) + '</b></div><div><span>当前剩余</span><b>' + p.contract.years + ' 年</b></div>' +
       '<div><span>合同选项</span><b>' + contractOptionCn(p.contract.optionType) + '</b></div><div><span>伯德权</span><b>' + esc(check.birdLabel) + ' · B' + check.birdYears + '</b></div>' +
       '<div><span>续约截止</span><b>第 ' + check.deadlineDay + ' 天（剩 ' + check.daysLeft + ' 天）</b></div><div><span>续约上限</span><b>' + check.maxYears + ' 年</b></div></div>';
+    var extLine = '';
+    if (p.contract.extensionLength > 0 && p.contract.extensionSalary != null) {
+      extLine = '<div class="fo27-contract-ask" style="margin-top:8px"><span>已达成提前续约</span><b>' +
+        money(p.contract.extensionSalary) + ' × ' + p.contract.extensionLength + ' 年</b><small>' +
+        seasonTag(p.contract.extensionStartSeason || (fo.season || 1)) + ' 生效 · 当前合同结束后自动接续</small></div>';
+    }
     var body;
     if (eligible && ask) {
-      body = info +
+      body = info + extLine +
         '<div class="fo27-contract-ask"><span>提前续约要价</span><b>' + money(ask.salary) + ' × ' + ask.years + ' 年</b><small>公平价 ' + money(ask.fair) + ' · ' + esc(ask.birdLabel) + ' · 最长 ' + ask.maxYears + ' 年</small></div>' +
         '<div class="fo27-form" style="margin-top:9px"><div class="fo27-form-row">' +
           '<label>年薪 (M)<input id="fo27Salary" type="number" min="' + ask.minSalary.toFixed(2) + '" max="' + ask.maxSalary.toFixed(2) + '" step="0.01" value="' + ui.offerSalary + '"></label>' +
@@ -1657,7 +1665,7 @@
         '<div class="fo27-sub" style="margin-top:7px">规则：需在截止日前、合同剩 1–2 年、无待处理选项且有伯德权；续约从当前合同结束后生效。报价接近要价会接受，偏低会还价或拒绝。</div>' +
         (ui.contractResult ? '<div class="fo27-decision ' + (ui.contractResult.status === 'accepted' ? 'ok' : ui.contractResult.status === 'counter' ? 'warn' : 'no') + '">' + esc(ui.contractResult.msg) + '</div>' : '');
     } else {
-      body = info + '<div class="fo27-empty" style="margin-top:10px">' + esc(check.reason || '该球员当前没有提前续约资格。') + '</div>' +
+      body = info + extLine + '<div class="fo27-empty" style="margin-top:10px">' + esc(check.reason || '该球员当前没有提前续约资格。') + '</div>' +
         '<div class="fo27-sub" style="margin-top:8px">可续约条件：合同剩 1–2 年、无待处理选项、有伯德权、未过截止日、非双向/困难特例/十天合同、非裁掉重签。' + (fx ? ' 球探预估浮动 ±' + Math.round(14 - 7 * staffPctLocal(fx.ratings.chiefScout)) : '') + '</div>' +
         (ui.contractResult ? '<div class="fo27-decision ' + (ui.contractResult.status === 'accepted' ? 'ok' : ui.contractResult.status === 'counter' ? 'warn' : 'no') + '">' + esc(ui.contractResult.msg) + '</div>' : '');
     }

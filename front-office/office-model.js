@@ -483,6 +483,26 @@
     return round1(rosterOf(state, abbr).reduce(function (s, p) { return s + safe(p.contract && p.contract.salary); }, 0));
   }
 
+  // 下赛季口径：按合同剩余年限和续约生效赛季估算。续约在下一季生效就换成新薪水，
+  // 还在更远的未来则先按现薪水占位；没有续约且合同只剩 1 年的，下一季释放。
+  function nextSalaryOf(contract, season) {
+    var c = contract || {};
+    var years = Number(c.years) || 0;
+    var extYears = Math.max(0, Math.round(Number(c.extensionLength) || 0));
+    var extSalary = Number(c.extensionSalary);
+    var extStart = Number(c.extensionStartSeason);
+    var nextSeason = (Number(season) || 1) + 1;
+    if (extYears > 0 && isFinite(extSalary) && extSalary > 0) {
+      if (!isFinite(extStart) || extStart <= 0 || extStart <= nextSeason) return round2(extSalary);
+      return years > 0 ? safe(c.salary) : 0;
+    }
+    return years <= 1 ? 0 : safe(c.salary);
+  }
+
+  function nextPayrollOf(state, abbr) {
+    return round1(rosterOf(state, abbr).reduce(function (s, p) { return s + nextSalaryOf(p.contract, state.season); }, 0));
+  }
+
   function primaryPos(p) {
     var s = String(p.p || 'SF');
     if (s.indexOf('PG') >= 0) return 'PG';
@@ -511,8 +531,10 @@
     abbr = abbr || state.userTeam;
     var c = state.constants;
     var payroll = payrollOf(state, abbr);
+    var nextPayroll = nextPayrollOf(state, abbr);
     var roster = rosterOf(state, abbr).length;
     var space = round1(c.cap - payroll);
+    var nextSpace = round1(c.cap - nextPayroll);
     var tax = taxBill(state, payroll).bill;
     var status = payroll > c.secondApron ? 'second'
       : payroll > c.firstApron ? 'first'
@@ -523,7 +545,8 @@
       first: '超过第一土豪线', second: '超过第二土豪线'
     }[status];
     return {
-      payroll: payroll, space: space, roster: roster, taxBill: tax,
+      payroll: payroll, space: space, nextPayroll: nextPayroll, nextSpace: nextSpace,
+      roster: roster, taxBill: tax,
       status: status, statusCn: statusCn,
       cap: c.cap, tax: c.tax, firstApron: c.firstApron, secondApron: c.secondApron
     };
@@ -1755,6 +1778,7 @@
     rosterOf: rosterOf,
     teamRating: teamRating,
     payrollOf: payrollOf,
+    nextPayrollOf: nextPayrollOf,
     teamNeeds: teamNeeds,
     capSheet: capSheet,
     primaryPos: primaryPos,

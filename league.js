@@ -5104,9 +5104,103 @@
     return { ok: true, msg: '赛季中签下 ' + name + '：' + sal.toFixed(2) + 'M × ' + yrs + ' 年（' + room.how + '）' + (optionType !== 'NO_OPTION' ? ' · ' + faOptionLabel(optionType) : '') };
   }
 
+  function clearExtensionFields(c) {
+    if (!c) return;
+    c.extensionLength = 0;
+    c.extensionSalary = null;
+    c.extensionOption = 'NO_OPTION';
+    c.extensionNoTradeClause = false;
+    c.extensionStartSeason = null;
+    c.extensionStatus = '';
+  }
+
+  function extensionSalaryValue(c) {
+    var sal = Number(c && c.extensionSalary);
+    return isFinite(sal) && sal > 0 ? round2(sal) : 0;
+  }
+
+  // 提前续约在当前合同最后一年结束后接续。原实现只在 office-model 里推进合同，
+  // 联盟层的 prepareFreeAgency 会把到期合同直接清空，导致续约薪水从未进入工资帽。
+  function activateExtensionContract(state, name, team, c) {
+    if (!state || !c) return false;
+    var years = Math.max(0, Math.round(Number(c.extensionLength) || 0));
+    var salary = extensionSalaryValue(c);
+    if (!years || !salary) { clearExtensionFields(c); return false; }
+    var option = c.extensionOption || 'NO_OPTION';
+    var start = Number(c.extensionStartSeason);
+    if (!isFinite(start) || start <= 0) start = state.season || 1;
+    c.salary = salary;
+    c.years = years;
+    c.type = 'extension';
+    c.optionType = option;
+    c.option = option === 'TEAM_OPTION' || option === 'PLAYER_OPTION';
+    c.noTradeClause = !!c.extensionNoTradeClause;
+    c.bird = true;
+    c.qo = false;
+    c.signedSeason = start;
+    clearExtensionFields(c);
+    if (team) {
+      state.assignments = state.assignments || {};
+      state.assignments[name] = team;
+      var p = faPlayerByName(name);
+      if (p) p.t = team;
+      if (state.players[name]) state.players[name].t = team;
+      addNews(state, '续约', teamShort(state, team) + ' 与 ' + name + ' 的提前续约生效：' +
+        salary.toFixed(1) + 'M × ' + years + ' 年');
+    }
+    return true;
+  }
+
+  // 读档时修复旧版本留下的“续约已签、但球员已被放进自由市场”的存档。
+  function reconcileExtensions(state) {
+    if (!state || !state.contracts) return 0;
+    var season = Number(state.season) || 1;
+    var fa = state.freeAgency && !state.freeAgency.done ? state.freeAgency : null;
+    var signed = {};
+    if (fa) (fa.signings || []).forEach(function (x) { if (x && x.n) signed[x.n] = 1; });
+    var restored = 0;
+    Object.keys(state.contracts).forEach(function (n) {
+      var c = state.contracts[n];
+      if (!c || !(Number(c.extensionLength) > 0)) return;
+      if (signed[n]) { clearExtensionFields(c); return; }
+      if (!extensionSalaryValue(c)) { clearExtensionFields(c); return; }
+      var team = state.assignments[n] || '';
+      var inPool = !!(fa && (fa.pool || []).indexOf(n) >= 0);
+      var yearsLeft = Number(c.years) || 0;
+      if (team && yearsLeft <= 0) {
+        if (activateExtensionContract(state, n, team, c)) restored++;
+        return;
+      }
+      if (!team && inPool) {
+        var rights = fa.birdRights && fa.birdRights[n];
+        var rteam = rights && rights.team;
+        if (rteam && state.teams && state.teams[rteam]) {
+          fa.pool = (fa.pool || []).filter(function (x) { return x !== n; });
+          fa.options = (fa.options || []).filter(function (x) { return x.n !== n; });
+          fa.qo = (fa.qo || []).filter(function (x) { return x.n !== n; });
+          fa.pending = (fa.pending || []).filter(function (x) { return x.n !== n; });
+          if (fa.counterOffers) delete fa.counterOffers[n];
+          if (fa.capHolds) delete fa.capHolds[n];
+          fa.eligibleCount = fa.pool.length;
+          if (activateExtensionContract(state, n, rteam, c)) restored++;
+        }
+        return;
+      }
+      if (!team && !inPool && yearsLeft <= 0) {
+        // 已被裁掉/退役，待生效的续约随之作废。
+        clearExtensionFields(c);
+      }
+    });
+    if (restored) syncData(state);
+    return restored;
+  }
+
   function prepareFreeAgency(state) {
     purgeOneTimeRemovedFreeAgents(state);
-    if (state.freeAgency && !state.freeAgency.done) return state.freeAgency;
+    if (state.freeAgency && !state.freeAgency.done) {
+      reconcileExtensions(state);
+      return state.freeAgency;
+    }
     ensureContracts(state);
     var e = eraOf(state);
     var expired = [];
@@ -5120,7 +5214,13 @@
       if (c.birdYears == null) c.birdYears = c.type === 'rookie' ? 2 : (c.bird === false ? 1 : 2);
       // 当前赛季结束后，球员在同一支球队的伯德年限 +1。
       c.birdYears = Math.min(6, (c.birdYears || 0) + 1);
-      c.years = (c.years || 1) - 1;
+      var yearsLeft = c.years == null ? 1 : Math.max(0, Math.round(Number(c.years) || 0));
+      // 最后一年结束：有提前续约就直接接续新合同，不能把球员放进自由市场。
+      if (yearsLeft <= 1 && Number(c.extensionLength) > 0) {
+        if (team && activateExtensionContract(state, n, team, c)) return;
+        if (!team) clearExtensionFields(c);
+      }
+      c.years = yearsLeft - 1;
       if (c.years <= 0) {
         expired.push(n);
         if (team) {
@@ -5410,10 +5510,12 @@
       if (p) p.t = state.user;
       var rights = faBirdRights(state, p, state.user);
       var birdYears = Math.max(2, rights ? rights.years : 2);
-      state.contracts[name] = {
+      var prev = state.contracts[name] || {};
+      state.contracts[name] = Object.assign({}, prev, {
         salary: Math.max(eraOf(state).minSalary, round2(o.salary * 1.05)), years: 1,
-        type: 'option', bird: true, birdYears: birdYears, option: false, signedSeason: state.season
-      };
+        type: 'option', bird: true, birdYears: birdYears, option: false, optionType: 'NO_OPTION',
+        signedSeason: state.season
+      });
       fa.pool = fa.pool.filter(function (n) { return n !== name; });
       if (fa.capHolds) delete fa.capHolds[name];
       addNews(state, '续约', teamShort(state, state.user) + ' 执行 ' + name + ' 的球队选项');
@@ -5422,6 +5524,7 @@
       state.assignments[name] = '';
       if (p2) p2.t = '';
       if (state.players[name]) state.players[name].t = '';
+      if (state.contracts[name]) clearExtensionFields(state.contracts[name]);
       if (fa.capHolds) delete fa.capHolds[name];
       addNews(state, '流言', teamShort(state, state.user) + ' 拒绝执行 ' + name + ' 的球队选项，球员进入自由市场');
     }
@@ -5555,7 +5658,10 @@
     state.assignments[name] = '';
     p.t = '';
     if (state.players[name]) state.players[name].t = '';
-    if (state.contracts[name]) state.contracts[name].years = 0;
+    if (state.contracts[name]) {
+      state.contracts[name].years = 0;
+      clearExtensionFields(state.contracts[name]);
+    }
     addUnaffiliated(state, name, 'released', state.user);
     if (state.roles) delete state.roles[name];
     if (state.minutes) delete state.minutes[name];
@@ -5573,7 +5679,10 @@
       state.assignments[p.n] = '';
       p.t = '';
       if (state.players[p.n]) state.players[p.n].t = '';
-      if (state.contracts[p.n]) state.contracts[p.n].years = 0;
+      if (state.contracts[p.n]) {
+        state.contracts[p.n].years = 0;
+        clearExtensionFields(state.contracts[p.n]);
+      }
       addUnaffiliated(state, p.n, 'released', abbr);
     });
     if (abbr === state.user) addNews(state, '球队', teamName(state, abbr) + ' 阵容超过 ' + max + ' 人，裁掉/下放 ' + cut.map(function (p) { return p.n; }).join('、'));
@@ -7917,6 +8026,7 @@
     ensureCareers(s);
     ensureContracts(s);
     repairActiveFreeAgency(s);
+    reconcileExtensions(s);
     syncData(s);
     ensurePicks(s);
     // 旧存档的选秀预览没有 source 字段，或还是旧的 generated 随机名单；读档时重建。

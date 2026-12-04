@@ -103,8 +103,9 @@ html=html.replace(/<script src="front-office\/player-photos\.js[^"]*"><\/script>
 const eraTags=eraNames.map((e,i)=>`<script src="photos/era-${i+1}-${e}.js"></script>`).join('\n');
 html=html.replace(/<script src="front-office\/era-player-photos\.js[^"]*"><\/script>/,
   `<script src="front-office/era-player-photos.js"></script>\n${eraTags}`);
+const officeUiVer=(html.match(/office-league-ui\.js\?v=([^"&]+)/)||[])[1]||'20261204-ext2';
 html=html.replace(/<script src="front-office\/office-league-ui\.js[^"]*"><\/script>/,
-  `<script src="photos/teams.js"></script>\n<script src="front-office/office-league-ui.js?v=20261204-ad3"></script>`);
+  `<script src="photos/teams.js"></script>\n<script src="front-office/office-league-ui.js?v=${officeUiVer}"></script>`);
 
 // 8. 发布优化：内联样式/大脚本外置 + defer + 首屏骨架
 const SPLASH_CSS=`
