@@ -4015,7 +4015,7 @@
     var years = Object.keys(d.classes || {}).map(function (y) { return +y; }).filter(function (y) { return y > 0; });
     return {
       source: meta.source || 'NBA Stats DraftHistory',
-      url: meta.url || 'https://stats.nba.com/stats/drafthistory',
+      url: meta.url || '',
       updated: meta.updated || '',
       firstYear: meta.firstYear || Math.min.apply(null, years),
       lastYear: meta.lastYear || Math.max.apply(null, years),

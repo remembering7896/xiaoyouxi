@@ -545,6 +545,8 @@
     .bc-champion .cup{font-size:52px}.bc-champion b{font-size:14px}.bc-champion small{font-size:8px}
     .bc-court-shell{height:245px}.bc-court{transform:none}.bc-court-label{display:none}.bc-player{width:23px;height:23px;font-size:7px}.bc-player small{top:25px;font-size:7px;max-width:54px}
     .bc-side{height:235px}.bc-lower{margin-top:7px}.bc-now{font-size:12px}.bc-controls .chip{flex:1 1 auto}
+    .ov{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+    .bc-controls.card{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:74;max-width:414px;margin:0 auto;border-radius:14px;background:linear-gradient(180deg,#101d24,#0a1218);box-shadow:0 -12px 30px rgba(0,0,0,.6)}
     .bc .finishbar{gap:8px;padding:8px 10px}.bc .finishbar .cup{font-size:18px}.bc .finishbar .who{font-size:10.5px;line-height:1.45}.bc .finishbar .btn{padding:7px 12px;font-size:11px}
   }
   @media(max-width:360px){
@@ -1739,6 +1741,7 @@
     background:rgba(8,12,19,.94);backdrop-filter:blur(20px);box-shadow:0 -14px 36px rgba(0,0,0,.55);
     border-top-left-radius:20px;border-top-right-radius:20px}
   body.mu-mobile.mu-live .mu-tabbar{display:grid}
+  body.mu-mobile.mu-overlay-open .mu-tabbar{display:none}
   .mu-tabbar button{height:56px;border:none;background:transparent;color:#8b9bb2;font-size:10.5px;
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:15px;padding:0}
   .mu-tabbar button .ico{font-size:19px;line-height:1;opacity:.92}
@@ -1749,6 +1752,9 @@
   .mu-actionbar{display:none;position:fixed;left:12px;right:12px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:71;
     max-width:406px;margin:0 auto;gap:8px;align-items:stretch}
   body.mu-mobile.mu-live .mu-actionbar.show{display:flex}
+  .mu-actionbar.no-main .mu-ab-side{flex:1 1 auto}
+  .mu-actionbar.no-main .mu-ab-sub{flex:1 1 auto}
+  .mu-actionbar.no-main .mu-ab-main{display:none}
   .mu-ab-side{flex:0 0 auto;display:flex;gap:8px}
   .mu-ab-sub{min-height:48px;padding:0 14px;border:1px solid rgba(255,255,255,.07);border-radius:14px;background:rgba(255,255,255,.07);
     color:#cfd9e8;font-size:13px;font-weight:600;letter-spacing:.2px;display:inline-flex;align-items:center;justify-content:center}
@@ -2478,12 +2484,26 @@
     { src: 'assets/audio/nobodys-holding-us-down.m4a', title: "Nobody's Holding Us Down" },
     { src: 'assets/audio/neon-skyline.m4a', title: 'Neon Skyline' }
   ];
-  const BGM_ICONS = {
-    prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM19 5v14L9 12z"/></svg>',
-    next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM5 5v14l10-7z"/></svg>',
-    pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>',
-    play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>'
+  const BGM_ICON_PATHS = {
+    prev: 'M6 5h2v14H6zM19 5v14L9 12z',
+    next: 'M16 5h2v14h-2zM5 5v14l10-7z',
+    pause: 'M7 5h4v14H7zM13 5h4v14h-4z',
+    play: 'M8 5v14l11-7z'
   };
+  const BGM_ICON_NODES = {};
+  function bgmIcon(kind){
+    if(!BGM_ICON_NODES[kind]){
+      const NS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('aria-hidden', 'true');
+      const path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', BGM_ICON_PATHS[kind] || BGM_ICON_PATHS.play);
+      svg.appendChild(path);
+      BGM_ICON_NODES[kind] = svg;
+    }
+    return BGM_ICON_NODES[kind].cloneNode(true);
+  }
   let bgmIndex = 0, bgmUserPaused = false, bgmReady = false, bgmGestureArmed = false, bgmMutedFallback = false, bgmAutoPaused = false;
   function bgmEl(){ return $('bgmAudio'); }
   function bgmTrack(){ return BGM_TRACKS[bgmIndex] || BGM_TRACKS[0]; }
@@ -2494,7 +2514,7 @@
     ['bgmToggle','startBgmToggle'].forEach(id=>{
       const btn = $(id);
       if(!btn) return;
-      btn.innerHTML = playing ? BGM_ICONS.pause : BGM_ICONS.play;
+      btn.replaceChildren(bgmIcon(playing ? 'pause' : 'play'));
       btn.title = playing ? '暂停背景音乐' : '播放背景音乐';
       btn.setAttribute('aria-label', btn.title);
     });
@@ -2784,13 +2804,14 @@
   // 全屏浮层（虚拟播报 / 交易搜索器 / AI 报价 / 退役 / 存档面板）打开时，不显示底部主按钮
   const MU_OVERLAYS = ['ov','tradeFinderPanel','tradeAiPanel','retirePanel','savePanel','saveSlotPanel'];
   function muOverlayOpen(){
-    return MU_OVERLAYS.some(id=>{ const e=$(id); return e && !e.classList.contains('hidden'); });
+    return MU_OVERLAYS.some(id=>{ const e=$(id); return e && !e.classList.contains('hidden') && e.getClientRects().length>0; });
   }
   function muSync(v){
     const bar = $('muTabbar'), ab = $('muActionbar');
     if(!S || !bar){ document.body.classList.remove('mu-live'); if(ab) ab.classList.remove('show'); return; }
     const cur = v || (document.querySelector('.view:not(.hidden)') || {}).id || '';
     document.body.classList.toggle('mu-live', muIsOn() && cur && cur !== 'vStart' && cur !== 'vSetup' && cur !== 'vProgress');
+    document.body.classList.toggle('mu-overlay-open', muIsOn() && muOverlayOpen());
     const map = { vHub:'vHub', vCalendar:'vCalendar', vOffice:'office:' + muOfficePage() };
     let tabKey = map[cur] || '';
     [...bar.children].forEach(b=>{
@@ -2810,16 +2831,17 @@
     };
     syncSub(abWatch, watchEl);
     syncSub(abSim, simEl);
-    // 主按钮：优先进入季后赛；不可用时回落到最高频推进动作
+    // 主按钮：季后赛 → 新赛季 → 选秀 → 模拟到赛季结束；保证与左侧两个快捷键不重名
     let mainTarget = null, mainLabel = '';
+    const seasonEl = $('bSimSeason');
     if(poEl && !poEl.disabled){ mainTarget = 'bPo'; mainLabel = poEl.textContent; }
     else if($('bNewSeason') && !$('bNewSeason').disabled){ mainTarget = 'bNewSeason'; mainLabel = '开启新赛季'; }
     else if($('bDraft')){ mainTarget = 'bDraft'; mainLabel = '前往选秀'; }
-    else if(simEl && !simEl.disabled){ mainTarget = 'bSimGame'; mainLabel = '模拟本场'; }
-    else if(watchEl && !watchEl.disabled){ mainTarget = 'bWatch'; mainLabel = '虚拟现场播报'; }
+    else if(seasonEl && !seasonEl.disabled){ mainTarget = 'bSimSeason'; mainLabel = '模拟到赛季结束'; }
+    if(ab) ab.classList.toggle('no-main', !mainTarget);
     if(abMain){
       if(mainTarget){ abMain.textContent = mainLabel; abMain.dataset.muTarget = mainTarget; abMain.disabled = false; }
-      else { abMain.dataset.muTarget = ''; abMain.disabled = true; abMain.textContent = '暂无操作'; }
+      else { abMain.dataset.muTarget = ''; abMain.disabled = true; abMain.textContent = ''; }
     }
   }
   function muOpenMore(open){

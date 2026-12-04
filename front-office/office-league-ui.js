@@ -1006,7 +1006,8 @@
       ui.page = ctx.opts.initialPage;
       delete ctx.opts.initialPage;
     }
-    container.innerHTML = shell();
+    const shellFrag = document.createRange().createContextualFragment(shell());
+    container.replaceChildren(shellFrag);
     bind(container);
     if (ui.page === 'classic' && ctx.opts.mountClassic) {
       var classicHost = container.querySelector('[data-fo27-classic]');
