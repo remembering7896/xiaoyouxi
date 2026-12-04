@@ -1735,6 +1735,12 @@
     letter-spacing:-.2px;text-shadow:0 0 20px rgba(255,255,255,.12)}
   /* 按下反馈 */
   body.mu-mobile button,body.mu-mobile .chip{transition:transform .09s ease,filter .12s ease,background .15s ease;touch-action:manipulation}
+  /* 横向滑动增强：横向溢出区域左右拖即可滚动，纵向仍交给页面 */
+  .hs-x{overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y pinch-zoom}
+  .card,.stats-table-wrap,.prog-table-wrap,.fa-table-wrap,.fa-ur-table-wrap,.fo27-table-scroll,#multiPane,.po-box-card,.prog-tabs,.nav{overscroll-behavior-x:contain;touch-action:pan-y pinch-zoom}
+  body.mu-mobile{touch-action:pan-y pinch-zoom}
+  html,body{overscroll-behavior-x:contain}
+  input[type="range"]{touch-action:none}
   body.mu-mobile button:active,body.mu-mobile .chip:active{transform:scale(.965);filter:brightness(1.14)}
   body.mu-mobile button:disabled{opacity:.42;filter:none;transform:none}
   /* 底部 5 Tab */
@@ -2455,6 +2461,83 @@
       resolveRetirements: function(){ return LG.resolveRetirements(S); }
     };
   }
+  /* ---------- 横向滑动增强：不必找滚动条，直接在区域内左右拖 ---------- */
+  (function(){
+    let hs = null, suppressClick = false, resetTimer = 0;
+    function findScroller(node){
+      for(let n = node; n && n.nodeType === 1 && n !== document.body; n = n.parentElement){
+        const cs = getComputedStyle(n);
+        if((cs.overflowX === 'auto' || cs.overflowX === 'scroll') && n.scrollWidth > n.clientWidth + 4) return n;
+      }
+      return null;
+    }
+    function isFormEl(t){
+      return !!(t && t.closest && t.closest('input,textarea,select,canvas,[contenteditable="true"],.fa-sal-wrap'));
+    }
+    document.addEventListener('touchstart', e=>{
+      suppressClick = false;
+      clearTimeout(resetTimer);
+      if(e.touches.length !== 1){ hs = null; return; }
+      const t = e.touches[0];
+      const el = findScroller(e.target);
+      if(!el || isFormEl(e.target)){ hs = null; return; }
+      el.classList.add('hs-x');
+      hs = { el, x:t.clientX, y:t.clientY, left:el.scrollLeft, startLeft:el.scrollLeft,
+             moved:false, engaged:false, still:0, lastX:t.clientX, lastT:performance.now(), v:0 };
+    }, {passive:true});
+    document.addEventListener('touchmove', e=>{
+      if(!hs) return;
+      if(e.touches.length !== 1){ hs = null; return; }
+      const t = e.touches[0];
+      const dx = t.clientX - hs.x, dy = t.clientY - hs.y;
+      if(!hs.engaged){
+        if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        if(Math.abs(dx) <= Math.abs(dy) * 1.2){ hs = null; return; }   // 纵向手势让页面滚
+        if(Math.abs(hs.el.scrollLeft - hs.startLeft) > 1){ hs = null; return; } // 原生已经在滚，别抢
+        hs.still++;
+        if(hs.still < 2) return;
+        hs.engaged = true;
+      }
+      const now = performance.now();
+      if(now > hs.lastT){ hs.v = (t.clientX - hs.lastX) / (now - hs.lastT); hs.lastT = now; hs.lastX = t.clientX; }
+      hs.moved = true;
+      hs.el.scrollLeft = hs.left - dx;
+      if(e.cancelable) e.preventDefault();
+    }, {passive:false});
+    document.addEventListener('touchend', ()=>{
+      if(!hs) return;
+      if(hs.moved){
+        suppressClick = true;
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(()=>{ suppressClick = false; }, 350);
+      }
+      if(hs.engaged && Math.abs(hs.v) > 0.2){
+        let v = Math.max(-3, Math.min(3, hs.v)), el = hs.el;
+        const step = ()=>{
+          if(!el.isConnected) return;
+          el.scrollLeft -= v * 16;
+          v *= 0.92;
+          if(Math.abs(v) > 0.06) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+      hs = null;
+    }, {passive:true});
+    document.addEventListener('touchcancel', ()=>{
+      if(hs && hs.moved){
+        suppressClick = true;
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(()=>{ suppressClick = false; }, 350);
+      }
+      hs = null;
+    }, {passive:true});
+    document.addEventListener('click', e=>{
+      if(!suppressClick) return;
+      suppressClick = false;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
+  })();
   /* ---------- 全局按钮点击音 ---------- */
   (function(){
     const audio = $('uiClickAudio');
