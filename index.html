@@ -1848,11 +1848,6 @@
   .mu-grid button:last-child:nth-child(3n+1){grid-column:span 3;flex-direction:row;gap:8px;height:48px}
   .mu-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
   .mu-opts button{height:48px;border:none;border-radius:13px;background:rgba(255,255,255,.06);color:#cfd9e8;font-size:12px}
-  /* 广告接入自检结果 */
-  .mu-diag{display:grid;gap:3px;margin-top:10px;padding:10px 12px;border:1px solid #223047;border-radius:13px;background:rgba(255,255,255,.04);font-size:11.5px;line-height:1.6;color:#9fb0c6;word-break:break-all}
-  .mu-diag b{color:#dbe6f5;font-weight:600}
-  .mu-diag .ok{color:#7ee2a8}
-  .mu-diag .no{color:#ffb27a}
   /* 危险操作可撤销 */
   .mu-undo{display:none;position:fixed;left:12px;right:12px;bottom:calc(140px + env(safe-area-inset-bottom));z-index:76;max-width:406px;margin:0 auto;
     align-items:center;gap:10px;padding:11px 12px;border-radius:14px;background:rgba(20,28,40,.96);backdrop-filter:blur(10px);
@@ -2149,9 +2144,7 @@
       <div class="mu-opts">
         <button type="button" id="muLefty">左利手布局：关</button>
         <button type="button" id="muStyle">新版竖屏 UI：开</button>
-        <button type="button" id="muAdDiag">广告接入自检</button>
       </div>
-      <div class="mu-diag" id="muAdDiagOut" hidden></div>
     </div>
   </div>
 </div>
@@ -2880,9 +2873,9 @@
       AD_GATE.unlock(key, label, fn);
       return;
     }
-    toast('未检测到广告组件：请在虎扑 App 内打开（更多 → 广告接入自检）');
+    toast('未检测到广告组件：请在虎扑 App 内打开后再试');
   }
-  /* 广告环境自检：把宿主注入情况摊开，便于判断“点按钮没广告”是环境还是代码问题 */
+  /* 广告环境自检：只输出到控制台，不再在“更多”面板里放按钮。 */
   function adDiag(){
     const c = window.ColorboxAI;
     const v = c && c.vatask;
@@ -2890,25 +2883,11 @@
     const gate = (typeof AD_GATE !== 'undefined') ? AD_GATE : null;
     const hasTap = !!(gate && gate.hasTap);
     const mock = !!(gate && typeof gate.isMock === 'function' && gate.isMock());
-    let mode, modeCls;
-    if (typeof VATASK !== 'undefined' && VATASK.isAvailable()){ mode = '虎扑激励视频（点击按钮会拉起广告）'; modeCls = 'ok'; }
-    else if (hasTap){ mode = 'TapTap 激励视频'; modeCls = 'ok'; }
-    else if (mock){ mode = '本地测试放行（不展示广告，直接发放）'; modeCls = 'no'; }
-    else { mode = '无广告组件（会拦下按钮并提示，不放行）'; modeCls = 'no'; }
-    const row = (k, ok, extra) => `<div><b>${k}</b>：<span class="${ok?'ok':'no'}">${ok?'有':'无'}</span>${extra||''}</div>`;
-    const out = $('muAdDiagOut');
-    if (out){
-      out.hidden = false;
-      out.innerHTML =
-        `<div><b>当前模式</b>：<span class="${modeCls}">${mode}</span></div>` +
-        row('ColorboxAI', !!c) +
-        row('ColorboxAI.vatask', !!v) +
-        row('completeRewardVideo', !!(v && typeof v.completeRewardVideo === 'function')) +
-        row('getActivityTaskState', !!(v && typeof v.getActivityTaskState === 'function')) +
-        row('活动ID ActivityId', !!cfg.ActivityId, cfg.ActivityId ? '（' + String(cfg.ActivityId).slice(0,12) + '）' : '') +
-        row('TapTap tap 对象', hasTap) +
-        `<div><b>页面协议</b>：${(location.protocol||'').replace(':','')} · <b>VATASK版本</b>：${(window.VATASK&&VATASK.version)||'-'}</div>`;
-    }
+    let mode;
+    if (typeof VATASK !== 'undefined' && VATASK.isAvailable()) mode = 'vatask';
+    else if (hasTap) mode = 'taptap';
+    else if (mock) mode = 'mock';
+    else mode = 'none';
     try { console.log('[AD_DIAG]', { mode: mode, ColorboxAI: !!c, vatask: !!v, activityId: cfg.ActivityId || '', hasTap: hasTap, mock: mock }); } catch(e){}
   }
   window.adDiag = adDiag;
@@ -7638,8 +7617,6 @@
     if(lefty) lefty.onclick = ()=>muSetLefty(!document.body.classList.contains('mu-lefty'));
     const style = $('muStyle');
     if(style) style.onclick = ()=>muSetOn(!muIsOn());
-    const adDiagBtn = $('muAdDiag');
-    if(adDiagBtn) adDiagBtn.onclick = ()=>adDiag();
     const muSave = $('muSave');
     if(muSave) muSave.onclick = ()=>{ muOpenMore(false); const b = $('btnSave'); if(b && !b.disabled) b.click(); else toast('当前无法保存'); };
     const muQuit = $('muQuit');
