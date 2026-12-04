@@ -92,6 +92,11 @@
     try {
       if (global.location && global.location.protocol === 'file:') return true;
     } catch (e) { /* ignore */ }
+    /* 本机开发服务器（localhost/127.0.0.1）也按测试环境放行，便于浏览器调试 */
+    try {
+      var h = global.location && global.location.hostname;
+      if (h === 'localhost' || h === '127.0.0.1' || h === '0.0.0.0') return true;
+    } catch (e) { /* ignore */ }
     return false;
   }
 
@@ -218,6 +223,6 @@
       adInstance = null;
       adUnit = '';
     },
-    version: '20261129-ads1'
+    version: '20261204-ads2'
   };
 })(typeof window !== 'undefined' ? window : this);
