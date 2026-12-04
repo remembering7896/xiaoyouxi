@@ -294,7 +294,7 @@ score = ownerTrust + (winPct-0.5)\times30 + (net \ge target ? 4 : -5) + (morale-
 - `era-player-photos.js`：按时代（1983/1991/2002/2010/2016）隔离的 2kAuction 球员头像映射
 - `office-league-ui.js`：嵌在 `league.html` 里的 7 页交互 + `经营` 页，复用 `S` 和 `afterAction()`；保留 `rosterOnly` 嵌入模式供调试/局部复用
 - `office-league.css`：内嵌版与独立渲染共用的 `fo27-` 样式，含 720px 手机断点
-- `../assets/teams/*.svg`：30 队队徽，来自 `china.nba.cn/teamindex`
+- `../assets/teams/*.svg`：30 队队徽，来自虎扑 NBA 球队页（`gdc.hupucdn.com`），已为规避版权统一替换
 - `../assets/players/head/*.png`：524 张现代球员透明底头像；1 名无资源球员回退姓名缩写
 - `../assets/players/era/*.webp`：771 张历史球员头像，来自 2kAuction MyNBA 各年代球队页，按 `photo-<id>` / `render-<id>` 命名
 
