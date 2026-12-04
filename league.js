@@ -8101,6 +8101,7 @@
     autoSeries: autoSeries, advanceRoundIfDone: advanceRoundIfDone, isSeasonOver: isSeasonOver,
     simPlayin: simPlayin, playPlayinGame: playPlayinGame, currentPlayinGame: currentPlayinGame, buildPlayin: buildPlayin, playInEnabled: playInEnabled,
     save: save, load: load, clearSave: clearSave, hasSave: hasSave, resetData: resetData, newSeason: newSeason,
+    encodeSave: encodeSave, decodeSave: decodeSave,
     createSlot: createSlot, listSaves: listSaves, loadSlot: loadSlot, deleteSlot: deleteSlot,
     setActiveSlot: setActiveSlot, getActiveSlot: getActiveSlot,
     getSaveError: getSaveError, compactSaves: function () { return compactSlotPayloads(null); },

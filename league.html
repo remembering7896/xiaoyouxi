@@ -164,6 +164,39 @@
     .save-slot-foot>span{text-align:left;max-width:none}
   }
 
+  /* ---------- 云存档 / 虎扑社区 ---------- */
+  .cloud-save{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-top:1px solid #20373b;background:linear-gradient(90deg,rgba(18,54,56,.55),rgba(8,22,27,.72))}
+  .cloud-save-main{min-width:0}
+  .cloud-save-main b{display:block;font-size:10.5px;letter-spacing:.08em;color:#8ff1e2}
+  .cloud-save-main span{display:block;margin-top:3px;font-size:10px;color:#c9e4de;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cloud-save-main small{display:block;margin-top:2px;font-size:9px;color:#66817d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cloud-save-actions{display:flex;flex:0 0 auto;gap:6px}
+  .cloud-save-actions button{padding:7px 9px;border-radius:8px;border:1px solid #2d6b64;background:rgba(10,32,36,.75);color:#9ae9dd;font-size:10px;white-space:nowrap}
+  .cloud-save-actions button:hover:not(:disabled){border-color:#3fb9aa;background:rgba(17,66,65,.85);color:#c9fff6}
+  .cloud-save-actions button:disabled{opacity:.38;cursor:not-allowed}
+  .hupu-sheet{width:min(560px,100%)}
+  .hupu-body{display:flex;flex:1;flex-direction:column;gap:12px;min-height:0;overflow:auto;padding:14px 16px 16px}
+  .hupu-card{padding:14px;border:1px solid #213a3e;border-radius:14px;background:#0c1a20}
+  .hupu-card>b{display:block;font-size:13px;color:#edf9f5;letter-spacing:.02em}
+  .hupu-card>p{margin:5px 0 0;font-size:10.5px;line-height:1.65;color:#7e9b96}
+  .hupu-field{display:block;box-sizing:border-box;width:100%;margin-top:9px;padding:10px 11px;border:1px solid #28474b;border-radius:9px;background:#081419;color:#e4f3ef;font:inherit;font-size:12px;line-height:1.5;outline:none}
+  .hupu-field:focus{border-color:#2f8b80;box-shadow:0 0 0 2px rgba(26,156,142,.18)}
+  .hupu-field::placeholder{color:#5f7b78}
+  textarea.hupu-field{min-height:78px;resize:vertical}
+  .hupu-primary{display:inline-flex;align-items:center;justify-content:center;min-height:38px;margin-top:10px;padding:9px 14px;border-radius:9px;border:1px solid rgba(159,247,231,.32);background:linear-gradient(135deg,#16a999,#08756f);color:#fff;font-size:12px;font-weight:800;letter-spacing:.03em;box-shadow:0 6px 18px rgba(1,50,48,.3),inset 0 1px rgba(255,255,255,.15)}
+  .hupu-primary:hover:not(:disabled){filter:brightness(1.08)}
+  .hupu-primary:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}
+  .hupu-note{padding:0 2px;font-size:9.5px;line-height:1.6;color:#66817d}
+  .hupu-note b{color:#9ae9dd;font-weight:700}
+  .bc-side .ov-foot{display:grid;gap:6px}
+  @media(max-width:620px){
+    .cloud-save{align-items:flex-start;flex-direction:column;gap:8px}
+    .cloud-save-actions{width:100%}
+    .cloud-save-actions button{flex:1}
+    .hupu-body{padding:12px}
+    .hupu-card{padding:12px}
+  }
+
   /* 选队 */
   .setup-head{text-align:center;margin:26px 0 6px}
   .setup-head h1{font-size:24px;letter-spacing:.5px}
@@ -1863,7 +1896,7 @@
   body.mu-mobile .topbar #teamTag{display:none}
   body.mu-mobile .topbar .grow{display:none}
   body.mu-mobile .topbar .pill{flex:0 0 auto;max-width:132px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  body.mu-mobile .topbar #btnSave,body.mu-mobile .topbar #btnQuit{display:none!important}
+  body.mu-mobile .topbar #btnSave,body.mu-mobile .topbar #btnQuit,body.mu-mobile .topbar #btnHupu{display:none!important}
   body.mu-mobile .mu-status{top:50px}
   /* 行政办公室：9 个分区改成 3×3 全展示网格，第一眼看到全部，不依赖横滑 */
   body.mu-mobile .fo27-side{display:block!important;position:static!important;width:auto!important;padding:4px 12px 2px!important;
@@ -1966,7 +1999,7 @@
           <em id="startSaveCount">0</em>
         </button>
       </div>
-      <div class="start-foot">单机离线 · 存档保存在本机</div>
+      <div class="start-foot">单机离线 · 本地存档，虎扑 App 内可云同步</div>
     </footer>
   </div>
   <div class="save-panel hidden" id="savePanel">
@@ -1979,6 +2012,17 @@
         <button class="save-close" id="btnCloseSaves" aria-label="关闭存档面板">×</button>
       </header>
       <div class="save-list" id="saveList"></div>
+      <div class="cloud-save" data-cloud-card>
+        <div class="cloud-save-main">
+          <b>云存档</b>
+          <span data-cloud-state>正在检查云端存档…</span>
+          <small data-cloud-meta>登录虎扑 App 后可跨设备恢复</small>
+        </div>
+        <div class="cloud-save-actions">
+          <button type="button" data-cloud-action="restore" disabled>云端恢复</button>
+          <button type="button" data-cloud-action="upload" disabled>上传当前</button>
+        </div>
+      </div>
       <footer class="save-panel-foot">
         <button class="save-new" id="btnNewFromSaves">打造新王朝</button>
         <span>每个新联盟都会单独保存，不会覆盖旧存档</span>
@@ -1991,7 +2035,7 @@
 <div class="wrap">
   <div class="topbar">
     <img class="topbar-mark" id="topbarMark" alt="" aria-hidden="true" onerror="this.style.display='none'">
-    <div class="brand"><b>篮球经理王朝</b><span>NBA 数据 · 多时代 · 82 场 <em style="font-style:normal;color:#7ee2a8;font-size:11px">v2026.12.04-dynasty3</em></span></div>
+    <div class="brand"><b>篮球经理王朝</b><span>NBA 数据 · 多时代 · 82 场 <em style="font-style:normal;color:#7ee2a8;font-size:11px">v2026.12.04-dynasty4</em></span></div>
     <div class="grow"></div>
     <span class="pill" id="seasonTag">2026-27 赛季</span>
     <span class="pill" id="teamTag">—</span>
@@ -2008,6 +2052,7 @@
       </button>
       <span class="bgm-name" id="bgmName">Nobody's Holding Us Down</span>
     </div>
+    <button class="tbtn" id="btnHupu">社区</button>
     <button class="tbtn" id="btnSave">保存</button>
     <button class="tbtn" id="btnQuit">主菜单</button>
   </div>
@@ -2191,7 +2236,7 @@
         </div>
         <div class="pane on" id="paneBox"></div>
         <div class="pane" id="paneQ"></div>
-        <div class="ov-foot"><button class="btn ghost" id="ovBack">返回联盟</button></div>
+        <div class="ov-foot"><button class="btn ghost" id="ovShareHupu">分享到虎扑</button><button class="btn ghost" id="ovBack">返回联盟</button></div>
       </aside>
     </div>
 
@@ -2400,6 +2445,17 @@
       <button class="save-close" id="btnCloseSaveSlot" aria-label="关闭保存面板">×</button>
     </header>
     <div class="save-list" id="saveSlotList"></div>
+    <div class="cloud-save" data-cloud-card>
+      <div class="cloud-save-main">
+        <b>云存档</b>
+        <span data-cloud-state>正在检查云端存档…</span>
+        <small data-cloud-meta>登录虎扑 App 后可跨设备恢复</small>
+      </div>
+      <div class="cloud-save-actions">
+        <button type="button" data-cloud-action="restore" disabled>云端恢复</button>
+        <button type="button" data-cloud-action="upload" disabled>上传当前</button>
+      </div>
+    </div>
     <footer class="save-panel-foot save-slot-foot">
       <div class="save-auto">
         <label><input type="checkbox" id="autoSaveOnClose"> 关闭游戏时自动保存回原槽位</label>
@@ -2407,6 +2463,34 @@
       </div>
       <span>每个槽位独立保存并自动压缩，不会覆盖其他存档</span>
     </footer>
+  </div>
+</div>
+
+<!-- 虎扑社区：发帖分享 / 回复活动帖 -->
+<div class="save-panel hidden" id="hupuPanel">
+  <div class="save-sheet hupu-sheet" role="dialog" aria-modal="true" aria-labelledby="hupuTitle">
+    <header class="save-head">
+      <div>
+        <b id="hupuTitle">虎扑社区</b>
+        <span id="hupuSub">发帖分享王朝 · 回复活动帖</span>
+      </div>
+      <button class="save-close" id="hupuClose" aria-label="关闭社区面板">×</button>
+    </header>
+    <div class="hupu-body">
+      <div class="hupu-card">
+        <b>发帖分享</b>
+        <p>把当前王朝的战绩发到虎扑。帖子会先在虎扑编辑器中打开并由你确认发布。</p>
+        <button type="button" class="hupu-primary" id="hupuPostBtn">发帖分享当前王朝</button>
+      </div>
+      <div class="hupu-card">
+        <b>回复活动帖</b>
+        <p>粘贴虎扑帖子链接或 ID，提交后直接在社区帖子下回复。</p>
+        <input type="text" class="hupu-field" id="hupuTid" placeholder="帖子链接或 ID，例如 640720803">
+        <textarea class="hupu-field" id="hupuReply" rows="3" placeholder="写点什么，和 JRs 聊聊这轮系列赛…"></textarea>
+        <button type="button" class="hupu-primary" id="hupuReplyBtn">提交回复</button>
+      </div>
+      <div class="hupu-note" id="hupuNote"><b>提示：</b>发帖与回帖仅在虎扑 App 内可用；发帖会打开虎扑编辑器，最终由你确认发布。</div>
+    </div>
   </div>
 </div>
 
@@ -2436,7 +2520,7 @@
   <script src="vatask.js?v=20261204-vt2"></script>
 <script src="engine.js?v=20261130-rot1"></script>
 <script src="lz-string.min.js?v=20261129-save1"></script>
-<script src="league.js?v=20261204-savefix2"></script>
+<script src="league.js?v=20261204-hupu1"></script>
 <script src="bc3d.js?v=20261129-bc3d2"></script>
 <script src="front-office/office-model.js?v=20261204-pick1"></script>
 <script src="front-office/office-league-bridge.js?v=20261204-pick1"></script>
@@ -2809,8 +2893,418 @@
   }
   function flushAutoSaveOnClose(){
     if(!autoSaveCloseOn() || demoMode || !S) return false;
-    return saveGame(null, true);
+    const ok = saveGame(null, true);
+    if(ok && hupuCloudApi()){
+      cloudPush(S).catch(()=>{});
+    }
+    return ok;
   }
+
+  /* ---------------- 虎扑云存档 / 社区 ----------------
+   * 云存档只保存“可恢复的最小快照”：完整联盟 state 经 LZString 压缩后
+   * 包进一个带版本和元信息的信封，写入 ColorboxAI.cloudSave 的 slot 1。
+   * 本地 localStorage 存档仍是主存档；云端恢复只新建本地槽，不覆盖旧档。 */
+  const HUPU_CLOUD_SLOT = 1;
+  const HUPU_CLOUD_LIMIT = 2 * 1024 * 1024;
+  const HupuCloud = {
+    available: false, checked: false, loading: false, busy: false,
+    snapshot: null, meta: null, error: ''
+  };
+  function hupuCloudApi(){
+    const ai = window.ColorboxAI;
+    const cs = ai && ai.cloudSave;
+    return cs && typeof cs.save === 'function' && typeof cs.load === 'function' ? cs : null;
+  }
+  function hupuBbsApi(){
+    const ai = window.ColorboxAI;
+    return ai && ai.request && ai.request.bbs ? ai.request.bbs : null;
+  }
+  function cloudByteLength(str){
+    try { return new TextEncoder().encode(String(str)).length; }
+    catch(e){
+      try { return unescape(encodeURIComponent(String(str))).length; }
+      catch(e2){ return String(str).length; }
+    }
+  }
+  function cloudEncodeState(state){
+    try {
+      if(LG && typeof LG.encodeSave === 'function') return LG.encodeSave(state);
+    } catch(e){}
+    let raw;
+    try { raw = JSON.stringify(state); } catch(e){ return null; }
+    try {
+      if(typeof LZString !== 'undefined' && LZString.compressToUTF16){
+        const packed = LZString.compressToUTF16(raw);
+        if(packed && packed.length < raw.length) return 'lz1:' + packed;
+      }
+    } catch(e){}
+    return raw;
+  }
+  function cloudDecodeState(payload){
+    try {
+      if(LG && typeof LG.decodeSave === 'function') return LG.decodeSave(payload);
+    } catch(e){}
+    if(typeof payload !== 'string') return null;
+    if(payload.indexOf('lz1:') === 0 && typeof LZString !== 'undefined' && LZString.decompressFromUTF16){
+      try { return LZString.decompressFromUTF16(payload.slice(4)) || null; } catch(e){ return null; }
+    }
+    return payload;
+  }
+  function cloudMetaFromState(state, updatedAt){
+    let t = {}, era = {}, season = '';
+    try { t = (state && state.teams && state.teams[state.user]) || {}; } catch(e){}
+    try { era = (LG && LG.eraOf) ? (LG.eraOf(state) || {}) : {}; } catch(e){}
+    try { season = (LG && LG.seasonLabel) ? (LG.seasonLabel(state) || '') : ''; } catch(e){}
+    const team = String((t.city || '') + (t.cn || (state && state.user) || '')).trim() || ((state && state.user) || '存档');
+    return {
+      user: (state && state.user) || '',
+      team: team,
+      abbr: (state && state.user) || '',
+      eraLabel: era.label || '',
+      eraYears: era.years || '',
+      seasonLabel: season,
+      w: t.w || 0,
+      l: t.l || 0,
+      day: (state && state.day) || 0,
+      phase: (state && state.phase) || 'regular',
+      title: team + (season ? ' · ' + season : ''),
+      updatedAt: updatedAt || Date.now()
+    };
+  }
+  function parseCloudData(raw){
+    if(typeof raw !== 'string' || !raw.trim()) return null;
+    let env = null;
+    try { env = JSON.parse(raw); } catch(e){ env = null; }
+    let payload = raw;
+    let meta = null;
+    let updatedAt = 0;
+    if(env && env.v === 1 && typeof env.payload === 'string'){
+      payload = env.payload;
+      meta = env.meta || null;
+      updatedAt = env.updatedAt || 0;
+    }
+    const plain = cloudDecodeState(payload);
+    if(!plain) return null;
+    let state = null;
+    try { state = JSON.parse(plain); } catch(e){ return null; }
+    if(!state || !state.sched || !state.teams) return null;
+    if(!meta) meta = cloudMetaFromState(state, updatedAt);
+    if(!updatedAt && meta.updatedAt) updatedAt = meta.updatedAt;
+    return { state: state, meta: meta, updatedAt: updatedAt || Date.now() };
+  }
+  function cloudTimeText(ts){
+    if(!ts) return '';
+    const d = new Date(ts);
+    if(isNaN(d.getTime())) return '';
+    const now = new Date();
+    const sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+    const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    return sameDay ? ('今天 ' + hm) : ((d.getMonth() + 1) + '月' + d.getDate() + '日 ' + hm);
+  }
+  function renderCloudUI(){
+    const api = hupuCloudApi();
+    HupuCloud.available = !!api;
+    let stateText = '仅虎扑 App 内可用';
+    let metaText = '用虎扑 App 打开后可跨设备恢复';
+    let canRestore = false;
+    if(api){
+      if(HupuCloud.loading){ stateText = '正在检查云端存档…'; metaText = '请稍候'; }
+      else if(HupuCloud.error){ stateText = HupuCloud.error; metaText = '本地存档不受影响'; }
+      else if(HupuCloud.meta){
+        const m = HupuCloud.meta;
+        const ts = m.updatedAt || (HupuCloud.snapshot && HupuCloud.snapshot.updatedAt);
+        const t = cloudTimeText(ts);
+        stateText = '云端有存档' + (t ? ' · ' + t : '');
+        metaText = (m.team || '存档') + (m.seasonLabel ? ' · ' + m.seasonLabel : '') + ' · ' + (m.w || 0) + '-' + (m.l || 0);
+      } else { stateText = '暂无云存档'; metaText = '保存或上传后可跨设备恢复'; }
+      canRestore = !HupuCloud.loading;
+    }
+    document.querySelectorAll('[data-cloud-state]').forEach(el=>{ el.textContent = stateText; });
+    document.querySelectorAll('[data-cloud-meta]').forEach(el=>{ el.textContent = metaText; });
+    document.querySelectorAll('[data-cloud-action="restore"]').forEach(b=>{ b.disabled = !canRestore || HupuCloud.busy; });
+    document.querySelectorAll('[data-cloud-action="upload"]').forEach(b=>{ b.disabled = !api || !S || demoMode || HupuCloud.busy; });
+  }
+  async function cloudInit(){
+    if(HupuCloud.checked || HupuCloud.loading) return HupuCloud.snapshot;
+    const api = hupuCloudApi();
+    if(!api){ HupuCloud.available = false; HupuCloud.checked = true; renderCloudUI(); return null; }
+    HupuCloud.available = true;
+    HupuCloud.loading = true;
+    HupuCloud.error = '';
+    HupuCloud.meta = null;
+    HupuCloud.snapshot = null;
+    renderCloudUI();
+    try {
+      const res = await api.load({ slot: HUPU_CLOUD_SLOT });
+      if(res && res.code === 200){
+        if(typeof res.data === 'string' && res.data.trim()){
+          const parsed = parseCloudData(res.data);
+          if(parsed){
+            HupuCloud.snapshot = { state: null, meta: parsed.meta, updatedAt: parsed.updatedAt };
+            HupuCloud.meta = parsed.meta;
+          }
+          else HupuCloud.error = '云存档格式无法识别';
+        }
+      } else if(res && res.code === 401){
+        HupuCloud.error = '请先登录后使用云存档';
+      } else {
+        HupuCloud.error = (res && res.message) || '云存档读取失败';
+      }
+    } catch(e){
+      HupuCloud.error = '云存档读取失败';
+    }
+    HupuCloud.loading = false;
+    HupuCloud.checked = true;
+    renderCloudUI();
+    return HupuCloud.snapshot;
+  }
+  function ensureCloudStatus(){
+    if(HupuCloud.loading) return;
+    if(!HupuCloud.checked){ cloudInit(); return; }
+    if(!HupuCloud.available && hupuCloudApi()){
+      HupuCloud.checked = false;
+      cloudInit();
+    }
+  }
+  async function cloudPush(state){
+    const api = hupuCloudApi();
+    if(!api) return { ok: false, message: '仅虎扑 App 内可用' };
+    if(!state) return { ok: false, message: '当前没有可上传的联盟' };
+    let payload = null;
+    try { payload = cloudEncodeState(state); } catch(e){ return { ok: false, message: '存档序列化失败' }; }
+    if(!payload) return { ok: false, message: '存档序列化失败' };
+    const meta = cloudMetaFromState(state, Date.now());
+    const value = JSON.stringify({ v: 1, app: 'nba2k27-text', updatedAt: meta.updatedAt, meta: meta, payload: payload });
+    if(cloudByteLength(value) > HUPU_CLOUD_LIMIT) return { ok: false, message: '存档超过 2MB，无法上传云端' };
+    try {
+      const res = await api.save({ slot: HUPU_CLOUD_SLOT, value: value });
+      if(res && res.code === 200){
+        HupuCloud.available = true;
+        HupuCloud.checked = true;
+        HupuCloud.error = '';
+        HupuCloud.snapshot = { state: null, meta: meta, updatedAt: meta.updatedAt };
+        HupuCloud.meta = meta;
+        renderCloudUI();
+        return { ok: true };
+      }
+      const msg = (res && res.code === 401) ? '请先登录后使用云存档' : ((res && res.message) || '云存档保存失败');
+      return { ok: false, message: msg };
+    } catch(e){
+      return { ok: false, message: '云存档保存失败' };
+    }
+  }
+  async function cloudRestoreNow(){
+    const api = hupuCloudApi();
+    if(!api) return { ok: false, message: '仅虎扑 App 内可用' };
+    let res = null;
+    try { res = await api.load({ slot: HUPU_CLOUD_SLOT }); }
+    catch(e){ return { ok: false, message: '云存档读取失败' }; }
+    if(!res || res.code !== 200){
+      const msg = (res && res.code === 401) ? '请先登录后使用云存档' : ((res && res.message) || '云存档读取失败');
+      return { ok: false, message: msg };
+    }
+    if(typeof res.data !== 'string' || !res.data.trim()) return { ok: false, message: '云端暂无存档' };
+    const parsed = parseCloudData(res.data);
+    if(!parsed) return { ok: false, message: '云存档格式无法识别' };
+    let state = parsed.state;
+    try { if(LG && LG.migrate) state = LG.migrate(state); } catch(e){}
+    let meta = null;
+    try { meta = LG.createSlot(state); } catch(e){ meta = null; }
+    if(!meta) return { ok: false, message: '云端存档写入本地失败' };
+    const cloudMeta = parsed.meta || cloudMetaFromState(state, Date.now());
+    HupuCloud.snapshot = { state: null, meta: cloudMeta, updatedAt: cloudMeta.updatedAt || Date.now() };
+    HupuCloud.meta = cloudMeta;
+    HupuCloud.error = '';
+    renderCloudUI();
+    return { ok: true, meta: meta };
+  }
+  async function cloudUploadCurrent(){
+    if(demoMode) return toast('演示模式不写存档');
+    if(!S) return toast('当前没有可上传的联盟');
+    if(HupuCloud.busy) return;
+    HupuCloud.busy = true;
+    renderCloudUI();
+    let r;
+    try { r = await cloudPush(S); }
+    catch(e){ r = { ok: false, message: '云存档上传失败' }; }
+    HupuCloud.busy = false;
+    renderCloudUI();
+    toast(r.ok ? '已上传云存档' : r.message);
+  }
+  async function cloudRestoreToLocal(){
+    if(HupuCloud.busy) return;
+    const ok = await uiConfirm({
+      title: '从云端恢复？',
+      message: '会新建一个本地存档槽，不会覆盖现有存档；当前未保存的进度不会自动保存。',
+      okText: '恢复存档'
+    });
+    if(!ok) return;
+    HupuCloud.busy = true;
+    renderCloudUI();
+    let r;
+    try { r = await cloudRestoreNow(); }
+    catch(e){ r = { ok: false, message: '云存档读取失败' }; }
+    HupuCloud.busy = false;
+    renderCloudUI();
+    if(r.ok){
+      closeSavePanel();
+      closeSaveSlotPanel();
+      if(loadCareer(r.meta.id)) toast('已从云端恢复 · ' + (r.meta.title || ''));
+    } else toast(r.message);
+  }
+
+  /* ---------------- 虎扑社区：发帖 / 回帖 ---------------- */
+  function hupuTeamName(abbr){
+    try { return (LG && LG.teamName) ? (LG.teamName(abbr) || abbr) : (abbr || '对手'); }
+    catch(e){ return abbr || '对手'; }
+  }
+  function hupuLastUserGame(){
+    if(!S || !Array.isArray(S.sched)) return null;
+    const games = S.sched.filter(g => g && g.done && (g.h === S.user || g.a === S.user));
+    games.sort((a, b) => (b.d || 0) - (a.d || 0));
+    return games[0] || null;
+  }
+  function hupuPostDraft(){
+    const t = (S && S.teams && S.teams[S.user]) || {};
+    const team = String((t.city || '') + (t.cn || S.user || '')).trim() || '我的球队';
+    let era = {}, season = '';
+    try { era = (LG && LG.eraOf) ? (LG.eraOf(S) || {}) : {}; } catch(e){}
+    try { season = (LG && LG.seasonLabel) ? (LG.seasonLabel(S) || '') : ''; } catch(e){}
+    const record = (t.w || 0) + '胜' + (t.l || 0) + '负';
+    const eraText = [era.label, era.years].filter(Boolean).join(' ');
+    let content = '我在《篮球经理王朝》带队征战' + (eraText || '') + '，';
+    content += (season && season !== era.years ? season + '目前' : '目前') + record + '。';
+    const g = hupuLastUserGame();
+    if(g && typeof g.hs === 'number' && typeof g.as === 'number'){
+      const home = g.h === S.user;
+      const my = home ? g.hs : g.as;
+      const opp = home ? g.as : g.hs;
+      const oppAbbr = home ? g.a : g.h;
+      content += '\n最近一场：' + team + ' ' + my + '-' + opp + ' ' + (my > opp ? '战胜' : '惜败') + ' ' + hupuTeamName(oppAbbr) + '。';
+    }
+    let stars = [];
+    try {
+      stars = (S.players || []).filter(p => p && p.t === S.user)
+        .sort((a, b) => (b.o || 0) - (a.o || 0))
+        .slice(0, 3)
+        .map(p => p.n + '(' + p.o + ')');
+    } catch(e){}
+    if(stars.length) content += '\n核心阵容：' + stars.join('、') + '。';
+    content += '\n来虎扑记录一下这个赛季，欢迎 JRs 交流建队思路。';
+    const title = ('【篮球经理王朝】' + team + ' ' + season + ' ' + record).replace(/\s+/g, ' ').trim();
+    return { title: title.slice(0, 45), content: content };
+  }
+  function closeHupuPanel(){
+    const p = $('hupuPanel');
+    if(p) p.classList.add('hidden');
+  }
+  function renderHupuPanel(){
+    const api = hupuBbsApi();
+    const postOk = !!(api && typeof api.openPostEditor === 'function');
+    const replyOk = !!(api && typeof api.replyPost === 'function');
+    if($('hupuPostBtn')) $('hupuPostBtn').disabled = !postOk;
+    if($('hupuReplyBtn')) $('hupuReplyBtn').disabled = !replyOk;
+    if($('hupuSub')) $('hupuSub').textContent = (postOk || replyOk) ? '发帖分享王朝 · 回复活动帖' : '仅支持在虎扑 App 内使用';
+    if($('hupuNote')){
+      $('hupuNote').innerHTML = (postOk || replyOk)
+        ? '<b>提示：</b>发帖会打开虎扑编辑器，最终由你确认发布；回帖会直接提交到目标帖子。'
+        : '<b>提示：</b>当前不在虎扑 App 内，发帖与回帖入口不可用。';
+    }
+    const tid = detectHupuTid();
+    if(tid && $('hupuTid') && !$('hupuTid').value) $('hupuTid').value = tid;
+  }
+  function openHupuPanel(){
+    if(!S){ toast('请先进入一个联盟'); return; }
+    renderHupuPanel();
+    $('hupuPanel').classList.remove('hidden');
+  }
+  async function hupuSharePost(){
+    if(!S) return toast('请先进入一个联盟');
+    const api = hupuBbsApi();
+    if(!api || typeof api.openPostEditor !== 'function') return toast('请在虎扑 App 内发帖');
+    const btn = $('hupuPostBtn');
+    if(btn) btn.disabled = true;
+    try {
+      const draft = hupuPostDraft();
+      const params = { title: draft.title, content: draft.content };
+      try {
+        const ai = window.ColorboxAI;
+        if(ai && ai.bbsConfig && typeof ai.bbsConfig.get === 'function'){
+          const cfg = await ai.bbsConfig.get();
+          if(cfg && typeof cfg.bbsTagId === 'string' && cfg.bbsTagId.trim() !== ''){
+            params.topicId = cfg.bbsTopicId;
+            params.tagId = cfg.bbsTagId;
+            params.topicName = cfg.bbsTopicName;
+            params.tagName = cfg.bbsTagName;
+          }
+        }
+      } catch(e){}
+      const res = await api.openPostEditor(params);
+      if(res && res.code === 200){ toast('已打开虎扑发帖编辑器，确认后发布'); closeHupuPanel(); }
+      else toast((res && res.message) || '发帖编辑器打开失败');
+    } catch(e){
+      toast('发帖失败，请稍后重试');
+    } finally {
+      if(btn) btn.disabled = false;
+    }
+  }
+  function parseHupuTid(value){
+    const s = String(value == null ? '' : value).trim();
+    if(!s) return '';
+    if(/^\d{5,}$/.test(s)) return s;
+    let m = s.match(/[?&#](?:tid|postId|postid)=(\d+)/i);
+    if(m) return m[1];
+    m = s.match(/hupu\.com\/(?:[^/?#]+\/)?(\d+)(?:\.html)?/i);
+    return m ? m[1] : '';
+  }
+  function detectHupuTid(){
+    try {
+      if(window.__HUPU_TID__){
+        const t = parseHupuTid(window.__HUPU_TID__);
+        if(t) return t;
+      }
+      let found = '';
+      const q = new URLSearchParams(location.search || '');
+      for(const k of ['tid', 'postId', 'postid']){
+        const v = q.get(k);
+        const t = parseHupuTid(v);
+        if(t){ found = t; break; }
+      }
+      if(found) return found;
+      const hp = new URLSearchParams(String(location.hash || '').replace(/^#/, ''));
+      for(const k of ['tid', 'postId', 'postid']){
+        const v = hp.get(k);
+        const t = parseHupuTid(v);
+        if(t) return t;
+      }
+    } catch(e){}
+    return '';
+  }
+  async function hupuReplyPost(){
+    if(!S) return toast('请先进入一个联盟');
+    const api = hupuBbsApi();
+    if(!api || typeof api.replyPost !== 'function') return toast('请在虎扑 App 内回帖');
+    const tid = parseHupuTid($('hupuTid') ? $('hupuTid').value : '');
+    if(!tid) return toast('请填写虎扑帖子链接或 ID');
+    const content = $('hupuReply') ? $('hupuReply').value.trim() : '';
+    if(!content) return toast('请先填写回复内容');
+    const btn = $('hupuReplyBtn');
+    if(btn) btn.disabled = true;
+    try {
+      const res = await api.replyPost({ tid: tid, content: content });
+      if(res && res.code === 200){
+        toast('回帖成功');
+        if($('hupuReply')) $('hupuReply').value = '';
+      } else if(res && res.code === 401) toast('请先登录虎扑 App 后回帖');
+      else if(res && res.code === 404) toast('帖子不存在或已删除');
+      else toast((res && res.message) || '回帖失败，请稍后重试');
+    } catch(e){
+      toast('回帖失败，请稍后重试');
+    } finally {
+      if(btn) btn.disabled = false;
+    }
+  }
+
   let eraPick = 'modern2026', autoPick = Object.assign({}, LG.DEFAULT_AUTO), archivePick = true;
   let cur = null, speed = 380, timer = null;
 
@@ -2947,7 +3441,8 @@
     ['vStats', '数据与排名', '▤'],
     ['vPo', '季后赛', '★'],
     ['vNews', '联盟新闻', '✉'],
-    ['vHistory', '历史', '◷']
+    ['vHistory', '历史', '◷'],
+    ['hupu', '虎扑社区', '✎']
   ];
   let muUndoTimer = null;
   function muPref(key){ try { return localStorage.getItem(key); } catch(e){ return null; } }
@@ -2971,7 +3466,7 @@
     return window.__muOfficePage || 'roster';
   }
   // 全屏浮层（虚拟播报 / 交易搜索器 / AI 报价 / 退役 / 存档面板）打开时，不显示底部主按钮
-  const MU_OVERLAYS = ['ov','tradeFinderPanel','tradeAiPanel','retirePanel','savePanel','saveSlotPanel','confirmPanel'];
+  const MU_OVERLAYS = ['ov','tradeFinderPanel','tradeAiPanel','retirePanel','savePanel','saveSlotPanel','hupuPanel','confirmPanel'];
   function muOverlayOpen(){
     return MU_OVERLAYS.some(id=>{ const e=$(id); return e && !e.classList.contains('hidden') && e.getClientRects().length>0; });
   }
@@ -3030,6 +3525,7 @@
   function muGo(target){
     if(!target) return;
     if(target === 'more'){ muOpenMore(true); return; }
+    if(target === 'hupu'){ openHupuPanel(); return; }
     if(target.indexOf('office:') === 0){
       window.__muOfficePage = target.split(':')[1] || 'roster';
       officeStartPage = window.__muOfficePage;
@@ -3091,6 +3587,8 @@
   function openSavePanel(){
     hideToast();
     renderSaveList();
+    ensureCloudStatus();
+    renderCloudUI();
     $('savePanel').classList.remove('hidden');
   }
   function closeSavePanel(){
@@ -3129,6 +3627,8 @@
     renderSaveSlotList();
     if($('autoSaveOnClose')) $('autoSaveOnClose').checked = autoSaveCloseOn();
     $('saveSlotSub').textContent = '当前联盟：' + (S.teams[S.user].cn || S.user) + ' · ' + LG.seasonLabel(S) + (unsaved ? ' · 有未保存改动' : '');
+    ensureCloudStatus();
+    renderCloudUI();
     $('saveSlotPanel').classList.remove('hidden');
   }
   function closeSaveSlotPanel(){
@@ -3150,6 +3650,9 @@
       toast('已保存 · ' + label);
       closeSaveSlotPanel();
       renderStart();
+      if(hupuCloudApi()) cloudPush(S).then(r=>{
+        toast(r.ok ? ('已保存 · ' + label + ' · 已同步云端') : ('本地已保存 · 云端未同步：' + r.message));
+      }).catch(()=>{ toast('本地已保存 · 云端同步失败'); });
     } else toast('保存失败 · ' + ((LG.getSaveError && LG.getSaveError()) || '请稍后重试'));
   }
   function saveToNewSlot(){
@@ -3160,6 +3663,9 @@
       toast('已保存到新槽位 · ' + meta.title);
       closeSaveSlotPanel();
       renderStart();
+      if(hupuCloudApi()) cloudPush(S).then(r=>{
+        toast(r.ok ? ('已保存 · ' + meta.title + ' · 已同步云端') : ('本地已保存 · 云端未同步：' + r.message));
+      }).catch(()=>{ toast('本地已保存 · 云端同步失败'); });
     } else toast('保存失败 · ' + ((LG.getSaveError && LG.getSaveError()) || '请稍后重试'));
   }
   function closeTradeAi(){
@@ -3180,10 +3686,10 @@
     view('vSetup');
   }
   function loadCareer(id){
-    if(!id) return;
+    if(!id) return false;
     LG.resetData();
     const state = LG.loadSlot(id);
-    if(!state){ toast('存档读取失败'); renderSaveList(); return; }
+    if(!state){ toast('存档读取失败'); renderSaveList(); return false; }
     S = state; pick = S.user; conf = LG.CONF[S.user] || 'E';
     demoMode = false;
     unsaved = false;
@@ -3193,10 +3699,14 @@
     moneyTag();
     updateSeasonTag();
     toast('已读取存档 · ' + (S.teams[S.user].cn || S.user));
+    return true;
   }
   async function goStartScreen(){
     if(S && !demoMode){
-      if(autoSaveCloseOn()) saveGame(null, true);
+      if(autoSaveCloseOn()){
+        const ok = saveGame(null, true);
+        if(ok && hupuCloudApi()) cloudPush(S).catch(()=>{});
+      }
       else if(unsaved){
         const ok = await uiConfirm({
           title: '退出当前联盟？',
@@ -7450,6 +7960,22 @@
   /* ---------------- 存档入口 ---------------- */
   $('btnNewCareer').onclick = startNewCareer;
   $('btnLoadGame').onclick = openSavePanel;
+  $('btnHupu').onclick = openHupuPanel;
+  $('hupuClose').onclick = closeHupuPanel;
+  $('hupuPanel').addEventListener('click', e=>{ if(e.target === $('hupuPanel')) closeHupuPanel(); });
+  $('hupuPostBtn').onclick = hupuSharePost;
+  $('hupuReplyBtn').onclick = hupuReplyPost;
+  if($('ovShareHupu')){
+    if(!hupuBbsApi()) $('ovShareHupu').style.display = 'none';
+    else $('ovShareHupu').onclick = openHupuPanel;
+  }
+  document.addEventListener('click', e=>{
+    const b = e.target.closest('[data-cloud-action]');
+    if(!b || b.disabled) return;
+    e.preventDefault();
+    if(b.dataset.cloudAction === 'upload') cloudUploadCurrent();
+    else if(b.dataset.cloudAction === 'restore') cloudRestoreToLocal();
+  });
   $('btnNewFromSaves').onclick = startNewCareer;
   $('btnCloseSaves').onclick = closeSavePanel;
   $('savePanel').addEventListener('click', e=>{ if(e.target === $('savePanel')) closeSavePanel(); });
@@ -7520,6 +8046,7 @@
     if(!$('confirmPanel').classList.contains('hidden')){ e.preventDefault(); settleConfirm(false); return; }
     if(!$('savePanel').classList.contains('hidden')) closeSavePanel();
     else if(!$('saveSlotPanel').classList.contains('hidden')) closeSaveSlotPanel();
+    else if(!$('hupuPanel').classList.contains('hidden')) closeHupuPanel();
     else if(!$('tradeFinderPanel').classList.contains('hidden')) closeTradeFinder();
     else if(!$('tradeAiPanel').classList.contains('hidden')) closeTradeAi();
     else if(!$('retirePanel').classList.contains('hidden')) closeRetirementPanel();
@@ -7582,6 +8109,12 @@
     $('btnSave').disabled = true;
     view('vStart');
   }
+
+  renderCloudUI();
+  cloudInit().then(()=>{
+    renderCloudUI();
+    if(!LG.hasSave() && HupuCloud.meta) toast('检测到云存档，点「读取存档」恢复');
+  });
 
   /* ---------- 竖屏手机 UI 初始化（测试版） ---------- */
   (function muBoot(){
