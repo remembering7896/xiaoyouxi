@@ -2150,9 +2150,19 @@
       var fireKey = el.dataset.staff || '';
       var firePerson = FO.staffPersonOf(fo, fireKey);
       if (!firePerson || FO.isVacant(firePerson)) return;
-      if (!confirm('解雇 ' + (firePerson.name || '该员工') + '？岗位会立即空缺，员工效果归零。')) return;
-      var rf = FO.fireStaff(fo, fireKey);
-      after(rf.msg);
+      var doFire = function () {
+        var rf = FO.fireStaff(fo, fireKey);
+        after(rf.msg);
+      };
+      if (window.muConfirm) {
+        window.muConfirm({
+          title: '解雇 ' + (firePerson.name || '该员工') + '？',
+          message: '岗位会立即空缺，员工效果归零。',
+          okText: '解雇'
+        }).then(function (ok) { if (ok) doFire(); });
+      } else if (confirm('解雇 ' + (firePerson.name || '该员工') + '？岗位会立即空缺，员工效果归零。')) {
+        doFire();
+      }
       return;
     }
     if (act === 'hire-staff') {

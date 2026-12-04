@@ -139,6 +139,26 @@
   .save-slot-foot{align-items:center}
   .save-slot-foot>span{max-width:260px}
   .save-slot-foot .save-new{margin:0}
+  /* 应用内确认框：不依赖浏览器原生 confirm，竖屏 WebView / 添加到主屏幕后也能弹出 */
+  .save-panel.confirm-panel{z-index:130;align-items:center;justify-content:center;padding:20px;background:rgba(1,6,10,.84)}
+  .confirm-sheet{width:min(420px,100%);max-height:none;padding:22px 20px 18px;border-radius:20px;align-items:stretch}
+  .confirm-mark{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:13px;background:rgba(255,111,111,.12);border:1px solid rgba(255,122,122,.34);color:#ff9d9d;font-size:22px;font-weight:900;line-height:1}
+  .confirm-sheet.is-plain .confirm-mark{display:none}
+  .confirm-sheet h3{margin:0;font-size:19px;line-height:1.35;color:#f2fbf8;letter-spacing:.01em}
+  .confirm-sheet p{margin:8px 0 20px;font-size:12.5px;line-height:1.75;color:#9fbab5}
+  .confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .confirm-actions .btn{min-height:44px;padding:8px 10px;border-radius:10px;font-size:13px;font-weight:750}
+  .confirm-actions .btn:focus-visible{outline:2px solid rgba(159,247,231,.9);outline-offset:2px}
+  .confirm-actions .btn.ghost{color:#d7e7e3}
+  .confirm-actions .btn.confirm-danger{background:linear-gradient(180deg,#ff8178 0%,#e64f4f 48%,#b92f3a 100%);border-color:rgba(255,173,165,.48);color:#fff;text-shadow:0 1px rgba(84,8,18,.4);box-shadow:0 3px 0 rgba(105,24,32,.55),0 8px 20px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.3)}
+  .confirm-actions .btn.confirm-danger:before{background:linear-gradient(180deg,rgba(255,255,255,.18),transparent)}
+  @media(max-width:620px){
+    .confirm-sheet{width:100%;max-width:400px;padding:20px 18px 16px}
+    .confirm-sheet h3{font-size:18px}
+    .confirm-sheet p{font-size:12px}
+    .confirm-actions{gap:9px}
+    .confirm-actions .btn{min-height:46px;font-size:13px}
+  }
   @media(max-width:620px){
     .save-slot-foot{align-items:flex-start;flex-direction:column}
     .save-slot-foot>span{text-align:left;max-width:none}
@@ -1955,7 +1975,7 @@
 <div class="wrap">
   <div class="topbar">
     <img class="topbar-mark" id="topbarMark" alt="" aria-hidden="true" onerror="this.style.display='none'">
-    <div class="brand"><b>篮球经理王朝</b><span>NBA 数据 · 多时代 · 82 场 <em style="font-style:normal;color:#7ee2a8;font-size:11px">v2026.12.04-dynasty2</em></span></div>
+    <div class="brand"><b>篮球经理王朝</b><span>NBA 数据 · 多时代 · 82 场 <em style="font-style:normal;color:#7ee2a8;font-size:11px">v2026.12.04-dynasty3</em></span></div>
     <div class="grow"></div>
     <span class="pill" id="seasonTag">2026-27 赛季</span>
     <span class="pill" id="teamTag">—</span>
@@ -2365,6 +2385,19 @@
   </div>
 </div>
 
+<!-- 应用内确认框：竖屏 WebView 不依赖原生 confirm -->
+<div class="save-panel confirm-panel hidden" id="confirmPanel">
+  <div class="save-sheet confirm-sheet" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+    <div class="confirm-mark" id="confirmMark" aria-hidden="true">!</div>
+    <h3 id="confirmTitle">确认操作</h3>
+    <p id="confirmMessage"></p>
+    <div class="confirm-actions">
+      <button class="btn ghost" id="confirmCancel" type="button">取消</button>
+      <button class="btn confirm-danger" id="confirmOk" type="button">确认</button>
+    </div>
+  </div>
+</div>
+
 <script src="data.js"></script>
 <script src="data/free-agents.js?v=20261129-fa3"></script>
 <script src="player-potential.js?v=20261129-retire1"></script>
@@ -2384,7 +2417,7 @@
 <script src="front-office/office-league-bridge.js?v=20261130-sal3"></script>
 <script src="front-office/player-photos.js?v=20261128-rz14"></script>
 <script src="front-office/era-player-photos.js?v=20261128-rz14"></script>
-<script src="front-office/office-league-ui.js?v=20261204-ext2"></script>
+<script src="front-office/office-league-ui.js?v=20261204-confirm1"></script>
 <script>
 (function(){
   const D = window.GAME_DATA, E = window.NBAEngine, LG = window.NBALeague;
@@ -2767,6 +2800,33 @@
     const el = $('toast'); el.textContent = t; el.classList.add('on');
     clearTimeout(el._t); el._t = setTimeout(()=>el.classList.remove('on'), 2200);
   }
+  /* 应用内确认框：竖屏 WebView / 添加到主屏幕后原生 confirm 可能被宿主吞掉 */
+  let confirmResolve = null;
+  function uiConfirm(opts){
+    const p = $('confirmPanel');
+    if(!p){ toast('确认框未加载，请刷新页面重试'); return Promise.resolve(false); }
+    if(confirmResolve){ const prev = confirmResolve; confirmResolve = null; prev(false); }
+    return new Promise(resolve=>{
+      confirmResolve = resolve;
+      $('confirmTitle').textContent = (opts && opts.title) || '确认操作';
+      $('confirmMessage').textContent = (opts && opts.message) || '';
+      $('confirmOk').textContent = (opts && opts.okText) || '确认';
+      $('confirmCancel').textContent = (opts && opts.cancelText) || '取消';
+      $('confirmOk').classList.toggle('confirm-danger', !opts || opts.danger !== false);
+      const sheet = p.querySelector('.confirm-sheet');
+      if(sheet) sheet.classList.toggle('is-plain', !!(opts && opts.plain));
+      p.classList.remove('hidden');
+      setTimeout(()=>{ try{ $('confirmCancel').focus({preventScroll:true}); }catch(e){} }, 30);
+    });
+  }
+  function settleConfirm(ok){
+    const p = $('confirmPanel');
+    if(!p || p.classList.contains('hidden')) return;
+    p.classList.add('hidden');
+    const resolve = confirmResolve; confirmResolve = null;
+    if(resolve) resolve(!!ok);
+  }
+  window.muConfirm = uiConfirm;
   /* 广告解锁入口：完整看完激励视频才执行 fn。
      宿主优先级：虎扑 vatask → TapTap 网关 → 本地 file:// 测试放行。 */
   function adUnlock(key, label, fn){
@@ -2900,7 +2960,7 @@
     return window.__muOfficePage || 'roster';
   }
   // 全屏浮层（虚拟播报 / 交易搜索器 / AI 报价 / 退役 / 存档面板）打开时，不显示底部主按钮
-  const MU_OVERLAYS = ['ov','tradeFinderPanel','tradeAiPanel','retirePanel','savePanel','saveSlotPanel'];
+  const MU_OVERLAYS = ['ov','tradeFinderPanel','tradeAiPanel','retirePanel','savePanel','saveSlotPanel','confirmPanel'];
   function muOverlayOpen(){
     return MU_OVERLAYS.some(id=>{ const e=$(id); return e && !e.classList.contains('hidden') && e.getClientRects().length>0; });
   }
@@ -3063,11 +3123,18 @@
   function closeSaveSlotPanel(){
     $('saveSlotPanel').classList.add('hidden');
   }
-  function saveToSlot(id){
+  async function saveToSlot(id){
     if(!id || !S) return;
     const meta = LG.listSaves().find(s => s.id === id);
     const label = meta && meta.title ? meta.title : id;
-    if(id !== LG.getActiveSlot() && !confirm('覆盖存档「' + label + '」？')) return;
+    if(id !== LG.getActiveSlot()){
+      const ok = await uiConfirm({
+        title: '覆盖这个存档？',
+        message: '存档「' + label + '」会被当前进度覆盖，原内容无法恢复。',
+        okText: '覆盖保存'
+      });
+      if(!ok) return;
+    }
     if(saveGame(id, true)){
       toast('已保存 · ' + label);
       closeSaveSlotPanel();
@@ -3116,10 +3183,18 @@
     updateSeasonTag();
     toast('已读取存档 · ' + (S.teams[S.user].cn || S.user));
   }
-  function goStartScreen(){
+  async function goStartScreen(){
     if(S && !demoMode){
       if(autoSaveCloseOn()) saveGame(null, true);
-      else if(unsaved && !confirm('当前进度尚未保存，退出后不会保留。仍要退出？')) return;
+      else if(unsaved){
+        const ok = await uiConfirm({
+          title: '退出当前联盟？',
+          message: '当前进度尚未保存，退出后不会保留。',
+          okText: '仍然退出',
+          cancelText: '留下继续'
+        });
+        if(!ok) return;
+      }
     }
     S = null; pick = null; demoMode = false; unsaved = false;
     LG.resetData();
@@ -7348,6 +7423,9 @@
   $('btnNewFromSaves').onclick = startNewCareer;
   $('btnCloseSaves').onclick = closeSavePanel;
   $('savePanel').addEventListener('click', e=>{ if(e.target === $('savePanel')) closeSavePanel(); });
+  $('confirmCancel').onclick = ()=>settleConfirm(false);
+  $('confirmOk').onclick = ()=>settleConfirm(true);
+  $('confirmPanel').addEventListener('click', e=>{ if(e.target === $('confirmPanel')) settleConfirm(false); });
   $('tradeAiPanel').addEventListener('click', e=>{ if(e.target === $('tradeAiPanel')) closeTradeAi(); });
   $('tradeAiClose').onclick = closeTradeAi;
   $('tradeFinderClose').onclick = closeTradeFinder;
@@ -7375,7 +7453,7 @@
     const b = e.target.closest('[data-tfapply]');
     if(b) applyTradeFinderOffer(+b.dataset.tfapply);
   });
-  $('saveList').onclick = e=>{
+  $('saveList').onclick = async e=>{
     const load = e.target.closest('[data-load-save]');
     if(load){ loadCareer(load.dataset.loadSave); return; }
     const del = e.target.closest('[data-del-save]');
@@ -7384,7 +7462,12 @@
       const slotKey = 'nba_league_slot_v2_' + id;
       let rawSnap = null, idxSnap = null;
       try { rawSnap = localStorage.getItem(slotKey); idxSnap = localStorage.getItem('nba_league_slots_v2'); } catch(err){}
-      if(!confirm('删除这个存档？8 秒内可撤销。')) return;
+      const ok = await uiConfirm({
+        title: '删除这个存档？',
+        message: '删除后 8 秒内仍可撤销，超时后无法恢复。',
+        okText: '删除存档'
+      });
+      if(!ok) return;
       if(LG.deleteSlot(id)){
         toast('存档已删除');
         renderSaveList(); renderStart();
@@ -7404,6 +7487,7 @@
   };
   document.addEventListener('keydown', e=>{
     if(e.key !== 'Escape') return;
+    if(!$('confirmPanel').classList.contains('hidden')){ e.preventDefault(); settleConfirm(false); return; }
     if(!$('savePanel').classList.contains('hidden')) closeSavePanel();
     else if(!$('saveSlotPanel').classList.contains('hidden')) closeSaveSlotPanel();
     else if(!$('tradeFinderPanel').classList.contains('hidden')) closeTradeFinder();
@@ -7415,14 +7499,19 @@
   $('btnQuit').onclick = goStartScreen;
   $('btnCloseSaveSlot').onclick = closeSaveSlotPanel;
   $('saveSlotPanel').addEventListener('click', e=>{ if(e.target === $('saveSlotPanel')) closeSaveSlotPanel(); });
-  $('saveSlotList').onclick = e=>{
+  $('saveSlotList').onclick = async e=>{
     const save = e.target.closest('[data-save-slot]');
     if(save){ saveToSlot(save.dataset.saveSlot); return; }
     const del = e.target.closest('[data-save-slot-del]');
     if(del){
       const id = del.dataset.saveSlotDel;
       const wasActive = LG.getActiveSlot() === id;
-      if(!confirm('删除这个存档槽？删除后无法恢复。')) return;
+      const ok = await uiConfirm({
+        title: '删除这个存档槽？',
+        message: wasActive ? '这是当前正在使用的存档槽，删除后当前进度不再自动保存，且无法恢复。' : '删除后无法恢复。',
+        okText: '删除存档槽'
+      });
+      if(!ok) return;
       if(LG.deleteSlot(id)){
         if(wasActive) unsaved = true;
         toast(wasActive ? '存档槽已删除 · 当前进度不再自动保存' : '存档槽已删除');
