@@ -569,10 +569,14 @@
     repeating-linear-gradient(135deg, transparent 0 13px, rgba(255,255,255,.035) 13px 14px);
   box-shadow: inset 0 0 30px rgba(0,0,0,.24);
 }
+.sprite-photo { position: relative; display: block; overflow: hidden; }
+.sprite-photo > img { position: absolute; max-width: none; height: auto; pointer-events: none; user-select: none; }
 .fo27-rz-avatar {
   position: absolute; inset: 0; z-index: 1;
   display: grid; place-items: center; overflow: hidden;
 }
+.fo27-rz-avatar:has(.sprite-photo) .fo27-rz-initials,
+.fo27-edit-avatar:has(.sprite-photo) .fo27-edit-initials { display: none; }
 .fo27-rz-photo {
   width: 100%; height: 100%; display: block;
   object-fit: cover; object-position: center 8%;
@@ -747,6 +751,13 @@
 .fo27-rz-rating em.down { color: #ff8f86; }
 .fo27-rz-grade { font-weight: 700; color: #dfe8f5; }
 .fo27-rz-grade.a { color: #8ff0c7; }
+.fo27-rz-data-table { min-width: 820px; }
+.fo27-rz-data-table td { font-size: 10px; }
+.fo27-rz-data-hot { color: #ffe39a; font-weight: 800; }
+.fo27-rz-data-note {
+  padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,.06);
+  color: #cbb27a; background: rgba(214,179,106,.06); font-size: 10px;
+}
 .fo27-rz-grade.b { color: #f0d59b; }
 .fo27-rz-grade.c { color: #b8c7da; }
 .fo27-rz-grade.d { color: #ff9d94; }
@@ -932,6 +943,8 @@
 .fo27-edit-crest { position: absolute; left: 6px; top: 6px; z-index: 2; width: 20px; height: 20px; padding: 0; font-size: 7px; border: 1px solid rgba(255,255,255,.24); background: rgba(0,0,0,.3); }
 .fo27-edit-avatar { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; }
 .fo27-edit-avatar img { width: 100%; height: 100%; object-fit: cover; object-position: center 8%; transform: scale(.94); filter: drop-shadow(0 6px 10px rgba(0,0,0,.38)); }
+.fo27-edit-avatar .sprite-photo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; transform: scale(.94); transform-origin: center 8%; }
+.fo27-edit-avatar .sprite-photo > img { width: auto; height: auto; object-fit: initial; transform: none; filter: none; }
 .fo27-edit-initials { color: #fff; font-size: 22px; font-weight: 900; letter-spacing: 1px; }
 .fo27-edit-info { min-width: 0; }
 .fo27-edit-kicker { color: rgba(255,255,255,.6); font-size: 8.5px; letter-spacing: .5px; }

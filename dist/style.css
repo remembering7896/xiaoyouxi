@@ -1,0 +1,130 @@
+
+  :root{
+    --bg:#0a0d13; --panel:#131822; --panel2:#0f141d; --line:#222b3a;
+    --txt:#e9eef7; --dim:#8a96aa; --dim2:#5d6879;
+    --away:#4a9eff; --home:#ff7a45; --gold:#ffcf5c;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{overflow-x:hidden}
+  body{
+    background:radial-gradient(1200px 600px at 50% -10%, #16202e 0%, var(--bg) 60%);
+    color:var(--txt); font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    min-height:100vh; -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 20px 40px}
+
+  /* ---------- 顶部 ---------- */
+  .top{display:flex;align-items:baseline;gap:12px;margin-bottom:18px}
+  .top h1{font-size:19px;letter-spacing:.5px;font-weight:700}
+  .top .sub{font-size:12px;color:var(--dim)}
+  .top .spacer{flex:1}
+  .badge{font-size:11px;color:var(--dim);border:1px solid var(--line);padding:3px 8px;border-radius:999px}
+
+  /* ---------- 选队 ---------- */
+  .pickers{display:grid;grid-template-columns:1fr 60px 1fr;gap:14px;align-items:start}
+  .side{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .side header{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+  .side header .tag{font-size:11px;padding:2px 7px;border-radius:5px;background:#1d2635;color:var(--dim)}
+  .side header .pick{font-weight:700;flex:1;text-align:right}
+  .teamgrid{max-height:432px;overflow:auto;padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .team{display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:9px;
+        background:var(--panel2);border:1px solid transparent;transition:.15s;text-align:left}
+  .team:hover{border-color:#33415a;transform:translateY(-1px)}
+  .team.on{border-color:var(--gold);background:#1b2130}
+  .team .dot{width:9px;height:9px;border-radius:3px;flex:0 0 auto}
+  .team .nm{flex:1;min-width:0}
+  .team .nm b{display:block;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .team .nm span{display:block;font-size:10.5px;color:var(--dim2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .team .ovr{font-size:13px;font-weight:700;color:var(--dim)}
+  .vs{display:flex;align-items:center;justify-content:center;padding-top:150px;font-size:13px;color:var(--dim2);font-weight:700}
+
+  .startbar{margin-top:16px;display:flex;gap:12px;align-items:center;justify-content:center}
+  .btn{padding:11px 26px;border-radius:10px;background:linear-gradient(180deg,#ffd479,#f5b53c);color:#241a05;font-weight:800;font-size:14px;letter-spacing:.5px}
+  .btn:hover{filter:brightness(1.06)}
+  .btn.ghost{background:#1a2130;color:#cfd8e6;border:1px solid var(--line);font-weight:600}
+  .hint{text-align:center;color:var(--dim2);font-size:12px;margin-top:10px}
+
+  /* ---------- 比赛 ---------- */
+  .board{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:18px;
+         background:linear-gradient(180deg,#151b26,#0f141d);border:1px solid var(--line);
+         border-radius:14px;padding:16px 20px;margin-bottom:14px}
+  .bside{display:flex;align-items:center;gap:12px}
+  .bside.home{flex-direction:row-reverse;text-align:right}
+  .bside .abbr{font-size:26px;font-weight:800;letter-spacing:1px}
+  .bside .meta{font-size:11px;color:var(--dim2)}
+  .bside .score{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+  .bmid{text-align:center;min-width:110px}
+  .bmid .q{font-size:13px;color:var(--gold);font-weight:700}
+  .bmid .clock{font-size:22px;font-variant-numeric:tabular-nums;color:var(--dim)}
+
+  .layout{display:grid;grid-template-columns:1.25fr .95fr;gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+  .card-h{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim)}
+  .card-h b{color:var(--txt);font-size:12.5px}
+  .card-h .spacer{flex:1}
+
+  .feed{height:520px;overflow:auto;padding:6px 0;scroll-behavior:smooth}
+  .line{padding:4px 14px;font-size:13px;line-height:1.5;display:flex;gap:10px;border-left:2px solid transparent}
+  .line .tm{color:var(--dim2);font-variant-numeric:tabular-nums;font-size:11px;flex:0 0 58px;padding-top:2px}
+  .line .tx{flex:1}
+  .line.key{background:rgba(255,207,92,.05)}
+  .line.key .tx{color:#ffe6a8}
+  .line.sub{color:var(--dim);padding-left:22px}
+  .line.sub .tm{visibility:hidden}
+  .qdiv{margin:8px 14px;padding:5px 0;border-top:1px dashed var(--line);color:var(--gold);font-size:11.5px;letter-spacing:1px}
+
+  .tabs{display:flex;gap:4px}
+  .tab{padding:5px 10px;border-radius:7px;font-size:12px;color:var(--dim)}
+  .tab.on{background:#1d2635;color:var(--txt)}
+  .pane{display:none;flex:1;overflow:auto}
+  .pane.on{display:block}
+
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{padding:5px 8px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  th{color:var(--dim2);font-weight:600;font-size:10.5px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)}
+  td.nm,th.nm{text-align:left;font-variant-numeric:normal}
+  tr:hover td{background:#182031}
+  td.nm{cursor:pointer;color:#cdd8e8}
+  td.nm:hover{color:var(--gold)}
+  .tsum td{border-top:1px solid var(--line);color:var(--dim);font-size:11px}
+  .tteam{font-size:11px;color:var(--dim);padding:6px 10px;background:#111722;border-top:1px solid var(--line)}
+
+  .courtbox{padding:12px}
+  .court{width:100%;height:auto;display:block}
+  .legend{display:flex;gap:14px;justify-content:center;font-size:11px;color:var(--dim);padding:8px 0 2px}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}
+  .filters{display:flex;gap:6px;padding:0 12px 10px}
+  .chip{padding:4px 10px;border-radius:99px;background:#151c28;border:1px solid var(--line);font-size:11px;color:var(--dim)}
+  .chip.on{background:#233047;color:var(--txt);border-color:#33415a}
+
+  .finish{display:none;margin-top:12px;background:linear-gradient(180deg,#1b2230,#121822);border:1px solid #2c3849;border-radius:12px;padding:14px 18px;align-items:center;gap:14px}
+  .finish.on{display:flex}
+  .finish .trophy{font-size:26px}
+  .finish .who{flex:1;font-size:13px;color:var(--dim)}
+  .finish .who b{color:var(--gold);font-size:15px}
+
+  /* 球员卡 */
+  .modal{position:fixed;inset:0;background:rgba(4,7,12,.72);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+  .modal.on{display:flex}
+  .pcard{width:360px;background:linear-gradient(160deg,#1a2230,#0f1520);border:1px solid #33415a;border-radius:16px;padding:18px;position:relative}
+  .pcard .x{position:absolute;right:12px;top:10px;color:var(--dim2);font-size:18px}
+  .pcard .head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .pcard .ovr{width:56px;height:56px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+              background:linear-gradient(180deg,#ffd479,#e8a92c);color:#241a05;font-weight:900;font-size:22px;line-height:1}
+  .pcard .ovr span{font-size:8.5px;font-weight:700;letter-spacing:1px;margin-top:2px}
+  .pcard h3{font-size:17px;margin-bottom:3px}
+  .pcard .pos{font-size:11.5px;color:var(--dim)}
+  .bar{display:grid;grid-template-columns:52px 1fr 30px;align-items:center;gap:8px;margin:5px 0;font-size:11px;color:var(--dim)}
+  .bar .tr{height:5px;border-radius:99px;background:#1e2735;overflow:hidden}
+  .bar .tr i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#3d7dd8,#8fc4ff)}
+  .bar b{color:#cfd9e7;font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
+
+  @media (max-width:900px){
+    .pickers{grid-template-columns:1fr}
+    .vs{padding:0;height:22px}
+    .layout{grid-template-columns:1fr}
+    .feed{height:360px}
+    .bside .score{font-size:30px}
+  }

@@ -16,12 +16,35 @@
       .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&apos;/g, "'");
   }
 
+  /* 官方中文名由 player-names.js 提供；英文原名保留在 p.en，
+     供头像、薪资、年龄等仍以英文索引的数据表使用。 */
+  function zhNameOf(name) {
+    if (typeof window !== 'undefined' && window.NBA_ZH_NAME) return window.NBA_ZH_NAME(name);
+    if (typeof globalThis !== 'undefined' && globalThis.NBA_ZH_NAME) return globalThis.NBA_ZH_NAME(name);
+    return decodeName(name);
+  }
+  function zhUniqueOf(name, en, used, pos) {
+    var base = zhNameOf(name);
+    if (typeof window !== 'undefined' && window.NBA_ZH_UNIQUE) return window.NBA_ZH_UNIQUE(base, en, used, pos);
+    if (typeof globalThis !== 'undefined' && globalThis.NBA_ZH_UNIQUE) return globalThis.NBA_ZH_UNIQUE(base, en, used, pos);
+    return base;
+  }
+  function enNameOf(p) { return (p && (p.en || p.enName || p.originalName)) || (p && p.n) || ''; }
+
   var DATA = null, PRISTINE = null, ORIGINAL = null;
   function setData(d) {
     DATA = d;
     PRISTINE = {};
     ORIGINAL = (d.players || []).slice();
-    (d.players || []).forEach(function (p) { p.n = decodeName(p.n); PRISTINE[p.n] = p.t; });
+    var usedZh = {};
+    (d.players || []).forEach(function (p) {
+      var en = p.en || decodeName(p.n);
+      p.en = en;
+      p.n = zhUniqueOf(en, en, usedZh, p.p);
+      p.first = String(p.n).split('·')[0] || p.n;
+      p.last = String(p.n).split('·').slice(1).join('·') || p.n;
+      PRISTINE[p.n] = p.t;
+    });
     if (E && E.setData) E.setData(d);
   }
 
@@ -495,7 +518,7 @@
     if (!p || !SALARY_DATA) return null;
     var t = salTables()[state.era || 'modern2026'];
     if (!t) return null;
-    var v = t[salNorm(p.n)];
+    var v = t[salNorm(enNameOf(p))];
     return v > 0 ? v : null;
   }
   // 各时代 OVR -> 占工资帽比例锚点（[能力值, 比例]），由真实薪资分布校准
@@ -1032,9 +1055,10 @@
     var seen = {};
     [state.basePlayers || [], state.extraPlayers || []].forEach(function (list) {
       list.forEach(function (p) {
-        if (!p || !p.n || seen[p.n] || row.ages[p.n] == null) return;
+        var en = enNameOf(p);
+        if (!p || !p.n || seen[p.n] || row.ages[en] == null) return;
         seen[p.n] = 1;
-        p.age = row.ages[p.n] + offset;
+        p.age = row.ages[en] + offset;
       });
     });
   }
@@ -1059,7 +1083,7 @@
     var map = null;
     if (typeof window !== 'undefined' && window.NBA_POTENTIAL_GRADES) map = window.NBA_POTENTIAL_GRADES;
     else if (typeof global !== 'undefined' && global.NBA_POTENTIAL_GRADES) map = global.NBA_POTENTIAL_GRADES;
-    return map && map[p.n] ? map[p.n] : null;
+    return map && map[enNameOf(p)] ? map[enNameOf(p)] : null;
   }
 
   function randIntBetween(rnd, min, max) {
@@ -1069,7 +1093,7 @@
   }
 
   function peakRangeFor(p) {
-    var h = nameHash((p && p.n || '') + ':peak-range');
+    var h = nameHash((enNameOf(p) || '') + ':peak-range');
     var pos = String(p && p.p || '');
     var base = pos.indexOf('C') === 0 ? 29 : pos.indexOf('PF') === 0 ? 28 : pos.indexOf('SF') === 0 ? 28 : 27;
     var o = p && p.o != null ? p.o : 70;
@@ -1083,7 +1107,7 @@
   }
 
   function potentialRangeFor(p) {
-    var h = nameHash((p && p.n || '') + ':pot-range');
+    var h = nameHash((enNameOf(p) || '') + ':pot-range');
     var o = p && p.o != null ? p.o : 70;
     var age = p && p.age != null ? p.age : 25;
     var grade = potentialGradeFor(p);
@@ -1112,7 +1136,7 @@
 
   function ensureProgressionMeta(p, rnd) {
     if (!p) return p;
-    var h = nameHash(p.n + ':progression');
+    var h = nameHash((enNameOf(p) || '') + ':progression');
     var o = p.o == null ? 70 : p.o;
     var peakRange = peakRangeFor(p);
     if (p.peakMin == null) p.peakMin = peakRange[0];
@@ -1166,18 +1190,18 @@
 
   function playerMetaRng(state, p) {
     var seed = (state && state.seed || 20261128) >>> 0;
-    return rngFrom((seed ^ nameHash((p && p.n || '') + ':save-meta')) >>> 0);
+    return rngFrom((seed ^ nameHash((enNameOf(p) || '') + ':save-meta')) >>> 0);
   }
 
   function ensurePlayerMeta(state) {
     var rnd = rngFrom(((state.seed || 1) ^ 0x27d4eb2d) >>> 0);
     (DATA.players || []).forEach(function (p) {
       if (p.age == null) {
-        var known = knownAgeFor(state.era, p.n);
+        var known = knownAgeFor(state.era, enNameOf(p));
         if (known != null) {
           p.age = known + ageOffsetForState(state);
         } else {
-          var h = nameHash(p.n) % 100;
+          var h = nameHash(enNameOf(p)) % 100;
           p.age = p.o >= 92 ? 27 + (h % 7) : p.o >= 86 ? 24 + (h % 9) : 21 + (h % 13);
         }
       }
@@ -3723,15 +3747,20 @@
     } else {
       do {
         name = pickOne(P_FIRST, rnd) + ' ' + pickOne(P_LAST, rnd);
-        if (DATA && DATA.players.some(function (p) { return p.n === name; })) name += ' II';
+        if (DATA && DATA.players.some(function (p) { return p.n === name || p.en === name; })) name += ' II';
       } while (opts.used && opts.used[name]);
     }
     if (opts.used) opts.used[name] = 1;
+    var enName = name;
+    var zhUsed = opts.zhUsed || (opts.zhUsed = {});
+    var displayName = zhUniqueOf(enName, enName, zhUsed, opts.pos || pos);
     var h = heightFor(pos, rnd);
     var wt = Math.round(({ PG: 86, SG: 92, SF: 101, PF: 108, C: 116 }[pos] || 100) - 6 + rnd() * 14);
     var ws = (heightInches(h) + (pos === 'C' ? 3 : pos === 'PF' ? 2 : 1) + (rnd() < 0.25 ? 1 : 0));
     var p = {
-      n: name, t: opts.t || null, p: opts.pos || pos, h: h, wt: wt, ws: ws,
+      n: displayName, en: enName, first: String(displayName).split('·')[0] || displayName,
+      last: String(displayName).split('·').slice(1).join('·') || displayName,
+      t: opts.t || null, p: opts.pos || pos, h: h, wt: wt, ws: ws,
       o: targetO, pot: pot, age: age, arch: arch.k, archLabel: arch.label,
       dna: dna, from: opts.from || pickOne(COLLEGES, rnd), a: a, rookie: true,
       scoutProgress: 0, scoutRank: 0, expertRank: 0, projection: '', workout: false, interview: false
@@ -3824,9 +3853,11 @@
     p.pot = clamp(Math.max(p.o, randIntBetween(rnd, p.potMin, p.potMax)), 65, 99);
     p.potMin = Math.min(p.potMin, p.pot);
     p.potMax = Math.max(p.potMax, p.pot);
-    p.n = name;
-    p.first = name.split(' ')[0];
-    p.last = name.split(' ').slice(1).join(' ') || name;
+    var displayName = zhUniqueOf(name, name, (prof && prof.usedZh) || {}, prof && prof.p);
+    p.n = displayName;
+    p.en = name;
+    p.first = String(displayName).split('·')[0] || displayName;
+    p.last = String(displayName).split('·').slice(1).join('·') || displayName;
     p.t = team;
     p.from = prof.from || ('现役档案 · ' + (era ? era.label : ''));
     p.historic = true;
@@ -3849,7 +3880,7 @@
     var data = src && src[era.key];
     if (!data || !data.teams) return null;
     var rnd = rngFrom(((seed || 1) ^ nameHash(era.key + '|era-roster')) >>> 0);
-    var used = {}, base = [], extra = [];
+    var used = {}, base = [], extra = [], zhUsed = {};
     var teamKeys = Object.keys(data.teams);
     teamKeys.forEach(function (ab) {
       var tp = data.teams[ab];
@@ -3870,7 +3901,7 @@
           : (known != null ? known : (23 + (nameHash(pl.n + '|' + era.key) % 12)));
         var prof = {
           p: pos, o: o, age: age, arch: (star && star.arch) || archForPos(pos),
-          h: pl.h, pz: pl.pz || pos,
+          h: pl.h, pz: pl.pz || pos, usedZh: zhUsed,
           from: 'MyNBA · ' + (data.note || era.label)
         };
         base.push(makeArchivePlayer(pl.n, ab, prof, era, rnd));
@@ -3894,7 +3925,7 @@
     var src = archiveSource();
     if (!src.length) return null;
     var current = {};
-    (basePlayers || []).forEach(function (p) { current[p.n] = 1; });
+    (basePlayers || []).forEach(function (p) { current[p.en || p.n] = 1; });
     var pool = src.filter(function (p) { return p && p.n && !p.cur && !current[p.n]; });
     if (!pool.length) return null;
 
@@ -3928,6 +3959,7 @@
       });
 
       var teamCount = {};
+      var zhUsed = {};
       TEAM_ORDER.forEach(function (t) { teamCount[t] = 0; });
       var chosen = [];
       stars.forEach(function (d) {
@@ -3949,7 +3981,7 @@
         teamCount[open]++;
       }
       var arr = chosen.map(function (c) {
-        var prof = c.prof || archiveProfile(c.n, k);
+        var prof = Object.assign({}, c.prof || archiveProfile(c.n, k), { usedZh: zhUsed });
         return makeArchivePlayer(c.n, c.t, prof, ERAS[k], rnd);
       });
       allExtras[k] = arr;
@@ -4192,12 +4224,13 @@
       oSource = 'roster';
     }
     var display = opts.name || draftNameMap()[year + '|' + (+entry.ov)] || entry.n;
+    var zhUsed = opts.zhUsed || (opts.zhUsed = {});
     var p = makeProspect(rnd, {
       name: display, arch: arch, pos: pos, o: target, pot: pot, age: age,
-      from: entry.c || ('选秀 · ' + year), used: used
+      from: entry.c || ('选秀 · ' + year), used: used, zhUsed: zhUsed
     });
-    p.first = String(entry.n).split(' ')[0];
-    p.last = String(entry.n).split(' ').slice(1).join(' ') || '';
+    p.first = String(p.n).split('·')[0] || p.n;
+    p.last = String(p.n).split('·').slice(1).join('·') || p.n;
     p.real = true;
     p.realName = entry.n;
     p.realPick = +entry.ov;
@@ -4239,9 +4272,9 @@
     if (d) {
       Object.keys(d.classes).forEach(function (y) {
         var rnd = rngFrom(((20261128 + (+y) * 7919) >>> 0));
-        var used = {};
+        var used = {}, zhUsed = {};
         (d.classes[y] || []).forEach(function (entry) {
-          var p = makeDraftProspect(rnd, entry, +y, used, { forBaseline: true });
+          var p = makeDraftProspect(rnd, entry, +y, used, { forBaseline: true, zhUsed: zhUsed });
           var slot = +entry.ov;
           if (!slot || slot > 90) return;
           if (!slots[slot]) slots[slot] = draftAccumulator();
@@ -4280,7 +4313,7 @@
     var pot = clamp(Math.round(base.pot + (rnd() * 4 - 2)), target, 99);
     var p = makeProspect(rnd, {
       arch: arch, pos: pos, o: target, pot: pot,
-      age: 19 + Math.floor(rnd() * 4), used: used,
+      age: 19 + Math.floor(rnd() * 4), used: used, zhUsed: opts.zhUsed,
       from: opts.from || ('动态新秀 · ' + (opts.year || '') + ' 届')
     });
     ATTR_KEYS.forEach(function (k) {
@@ -4316,7 +4349,7 @@
 
   function buildRealDraftClass(state, year, count) {
     var entries = draftClassEntries(year) || [];
-    var names = draftNameMap(), bySlot = {}, used = {}, realCount = 0, rnd = rngFrom(((state.seed || 1) + year * 7919) >>> 0);
+    var names = draftNameMap(), bySlot = {}, used = {}, zhUsed = {}, realCount = 0, rnd = rngFrom(((state.seed || 1) + year * 7919) >>> 0);
     var classSize = count;
     entries.forEach(function (entry) {
       var slot = +entry.ov;
@@ -4332,11 +4365,11 @@
     for (var slot = 1; slot <= classSize; slot++) {
       var entry = bySlot[slot], p;
       if (entry) {
-        p = makeDraftProspect(rnd, entry, year, used);
+        p = makeDraftProspect(rnd, entry, year, used, { zhUsed: zhUsed });
         p.rank = slot;
         p.realPick = slot;
       } else {
-        p = makeDynamicDraftProspect(rnd, slot, used, { year: year, from: '动态补齐 · ' + year + ' 届' });
+        p = makeDynamicDraftProspect(rnd, slot, used, { year: year, from: '动态补齐 · ' + year + ' 届', zhUsed: zhUsed });
         p.rank = slot;
         p.realPick = slot;
         p.dynamic = true;
@@ -4357,10 +4390,10 @@
 
   function buildFutureDraftClass(state, year, count) {
     var rnd = rngFrom(((state.seed || 1) + year * 7919) >>> 0);
-    var used = draftAllNames();
+    var used = draftAllNames(), zhUsed = {};
     var list = [];
     for (var slot = 1; slot <= count; slot++) {
-      list.push(makeDynamicDraftProspect(rnd, slot, used, { year: year }));
+      list.push(makeDynamicDraftProspect(rnd, slot, used, { year: year, zhUsed: zhUsed }));
     }
     list.sort(function (a, b) { return (b.o + b.pot * 0.45) - (a.o + a.pot * 0.45); });
     list.forEach(function (p, i) { p.rank = i + 1; });
@@ -4716,10 +4749,19 @@
     addNews(state, '选秀', '选秀大会结束，共 ' + state.draft.log.length + ' 名新秀被选中');
   }
 
+  function ensureDraftPreview(state) {
+    if (!state) return null;
+    var year = draftYearOf(state);
+    if (!state.draftPreview || state.draftPreview.year !== year) {
+      state.draftPreview = generateDraftClass(state, year);
+      state.scout.combine = buildCombine(state);
+    }
+    return state.draftPreview;
+  }
+
   function startDraft(state) {
     var year = draftYearOf(state);
-    state.draftPreview = state.draftPreview && state.draftPreview.year === year
-      ? state.draftPreview : generateDraftClass(state, year);
+    ensureDraftPreview(state);
     state.draft = {
       year: year, prospects: state.draftPreview.prospects, order: draftOrder(state, year),
       idx: 0, log: [], done: false,
@@ -4778,12 +4820,17 @@
     if (typeof globalThis !== 'undefined' && globalThis.NBA_FREE_AGENTS) return globalThis.NBA_FREE_AGENTS;
     return null;
   }
-  function copyFaPlayer(p) {
+  function copyFaPlayer(p, usedZh) {
     var c = {};
     Object.keys(p).forEach(function (k) { c[k] = p[k]; });
     if (p.a) c.a = Object.assign({}, p.a);
     if (p.badges) c.badges = p.badges.map(function (b) { return typeof b === 'string' ? b : Object.assign({}, b); });
     if (p.badgeSnapshot) c.badgeSnapshot = p.badgeSnapshot.map(function (b) { return Object.assign({}, b); });
+    var en = p.en || decodeName(p.n);
+    c.en = en;
+    c.n = zhUniqueOf(en, en, usedZh || {}, p.p);
+    c.first = String(c.n).split('·')[0] || c.n;
+    c.last = String(c.n).split('·').slice(1).join('·') || c.n;
     return c;
   }
   // 本次从六时代初始名单中删除的 5 名球员。只用于旧存档的一次性清理，
@@ -4799,8 +4846,10 @@
     if (!state || state.faOneTimeRemoved83) return 0;
     var fa = state.freeAgency;
     var removed = {};
+    var removedZh = {};
+    Object.keys(FA_ONE_TIME_REMOVED).forEach(function (n) { removedZh[zhNameOf(n)] = 1; });
     function consider(n) {
-      if (!n || !FA_ONE_TIME_REMOVED[n]) return;
+      if (!n || (!FA_ONE_TIME_REMOVED[n] && !removedZh[n])) return;
       var p = faPlayerByName(n);
       if (!p || p.t || (state.assignments && state.assignments[n])) return;
       removed[n] = 1;
@@ -4856,14 +4905,23 @@
     state.unaffiliated = state.unaffiliated || [];
     state.extraPlayers = state.extraPlayers || [];
     state.assignments = state.assignments || {};
-    var exists = {};
-    (state.basePlayers || []).concat(state.extraPlayers || []).forEach(function (p) { if (p && p.n) exists[p.n] = 1; });
+    var exists = {}, zhUsed = {};
+    (state.basePlayers || []).concat(state.extraPlayers || []).forEach(function (p) {
+      if (p && p.n) { exists[p.n] = 1; zhUsed[p.n] = p.en || p.n; }
+    });
     var retired = {};
-    (state.retired || []).forEach(function (x) { retired[typeof x === 'string' ? x : x && x.n] = 1; });
+    (state.retired || []).forEach(function (x) {
+      if (!x) return;
+      if (typeof x === 'string') retired[x] = 1;
+      else { if (x.n) retired[x.n] = 1; if (x.en) retired[x.en] = 1; }
+    });
     var added = 0;
     src.forEach(function (p) {
-      if (!p || !p.n || exists[p.n] || retired[p.n]) return;
-      var c = copyFaPlayer(p);
+      if (!p || !p.n) return;
+      var en = p.en || decodeName(p.n);
+      var zh = zhNameOf(en);
+      if (exists[zh] || retired[en] || retired[zh]) return;
+      var c = copyFaPlayer(p, zhUsed);
       c.t = '';
       c.intlFA = true;
       c.faReason = 'intl';
@@ -5838,7 +5896,8 @@
     if (!win.done) return { ok: false, msg: '请先完成退役流程，再进入休赛期' };
     state.phase = 'offseason';
     state.offseasonStage = 'draft';
-    state.draftPreview = generateDraftClass(state, draftYearOf(state));
+    state.draftPreview = null;
+    state.scout.combine = {};
     ensurePicks(state);
     addNews(state, '联盟', '进入休赛期：选秀大会与自由市场即将开启');
     return { ok: true, msg: '进入休赛期' };
@@ -5929,7 +5988,7 @@
         // 新档已经是本时代刻度，记下尺度基准，避免 bridge 把它当成现代刻度老存档再乘一遍
         moneyScaleAt: Math.round((era.cap / BASE_CAP) * 10000) / 10000
       },
-      rivals: {}, hallOfFame: [], injuryHistory: [], agingLog: [], awardsHistory: [], daily: {},
+      rivals: {}, hallOfFame: [], injuryHistory: [], agingLog: [], awardsHistory: [], seasonAwards: null, prevSeasonStats: {}, daily: {},
       progressionApplied: false, progressionSeason: null,
       careers: {}, retired: [], pickSwaps: [], retirementWindow: null
     };
@@ -5948,7 +6007,9 @@
     ensureCareers(state);
     ensureContracts(state);
     ensurePicks(state);
-    state.draftPreview = generateDraftClass(state, draftYearOf(state));
+    // 首屏不生成下届选秀班：近 60 名新秀的攻击/模板/基准计算在手机上可达 100ms+。
+    // 进入选秀/球探大榜/联合试训时再按需生成，create() 只负责开局必需的赛程与阵容。
+    state.draftPreview = null;
     state.goals = makeGoals(state);
     state.market = newMarket(seed + 11);
     Object.keys(teams).forEach(function (ab) { state.scenarios[ab] = scenarioFor(state, ab); });
@@ -6126,6 +6187,18 @@
   function regularSeasonDone(state) {
     return state.sched.every(function (g) { return g.done; });
   }
+  // 用户自己的最后一场已经打完，但联盟其他球队可能还有补赛；此时也应允许进入季后赛。
+  function userSeasonDone(state) {
+    return !state.sched.some(function (g) {
+      return !g.done && (g.h === state.user || g.a === state.user);
+    });
+  }
+  function finishRegularSeason(state) {
+    state.sched.forEach(function (g) {
+      if (!g.done) playGame(state, g, true);
+    });
+    return regularSeasonDone(state);
+  }
 
   /* ---------- 榜单 ---------- */
   function pct(t) { if (!t) return 0; var n = t.w + t.l; return n ? t.w / n : 0; }
@@ -6255,7 +6328,10 @@
       box: packBox(res.box),
       quarters: (res.quarters || []).map(function (q) { return [q.q, q.away, q.home]; }),
       poss: res.possessions });
-    if (hs > as) s.hs++; else s.ls++;
+    // 注意：hs/as 是主队/客队得分，不是 hi/lo 两队的得分。
+    // 第 3/4/6 场由低种子主场，若只看主队是否赢球会把胜负记到错误一方。
+    var winner = hs > as ? h : a;
+    if (winner === s.hi) s.hs++; else s.ls++;
     if (s.hs === 4) { s.done = true; s.winner = s.hi; }
     if (s.ls === 4) { s.done = true; s.winner = s.lo; }
     if (h === state.user || a === state.user) {
@@ -6397,6 +6473,8 @@
   }
 
   function buildPlayoffs(state) {
+    // 进入季后赛之前先结算常规赛奖项，保证 MVP/最佳阵容等在首轮开打前可见。
+    recordAwards(state);
     var per = Math.max(4, Math.min(8, Math.round((eraOf(state).playoffTeams || 16) / 2)));
     var playIn = playInEnabled(state);
     var e = standings(state, 'E').slice(0, playIn ? 10 : per);
@@ -6485,10 +6563,149 @@
     return false;
   }
 
+  // 修复旧版系列赛计分：第 3/4/6 场由低种子主场，旧代码把“主队赢球”
+  // 直接记成 hi 的胜场，导致 2-2 显示成 0-4。读档时按每场 h/a/hs/as 重新计数，
+  // 再从首轮按真实胜者推进，避免错误晋级留下的第二轮幽灵对阵。
+  function repairPlayoffSeries(state) {
+    var po = state && state.playoffs;
+    if (!po || po.playinActive || !po.E || !po.W) return false;
+    if (state.phase !== 'playoffs' && state.phase !== 'done') return false;
+    if (!Array.isArray(po.E.rounds) || !Array.isArray(po.W.rounds)) return false;
+    var firstGames = false;
+    ['E', 'W'].forEach(function (c) {
+      ((po[c].rounds[0] || {}).series || []).forEach(function (s) {
+        if (s && Array.isArray(s.games) && s.games.length) firstGames = true;
+      });
+    });
+    // 极旧存档没有逐场比分，无法可靠重算；不要凭空的 hs/ls 把已完成的赛季推翻。
+    if (!firstGames) return false;
+    var names = ['首轮', '分区半决赛', '分区决赛'];
+    var touched = false;
+
+    function actual(s) {
+      if (!s || !Array.isArray(s.games) || !s.games.length) return null;
+      var hs = 0, ls = 0;
+      var valid = 0;
+      s.games.forEach(function (g) {
+        var h = g && g.h, a = g && g.a;
+        var sh = Number(g && g.hs), sa = Number(g && g.as);
+        if (!h || !a || !isFinite(sh) || !isFinite(sa) || sh === sa) return;
+        valid++;
+        var winner = sh > sa ? h : a;
+        if (winner === s.hi) hs++;
+        else if (winner === s.lo) ls++;
+      });
+      if (!valid) return null;
+      return { hs: hs, ls: ls, done: hs >= 4 || ls >= 4, winner: hs >= 4 ? s.hi : (ls >= 4 ? s.lo : null) };
+    }
+    function refresh(s) {
+      var a = actual(s);
+      if (!a) return;
+      if (s.hs !== a.hs || s.ls !== a.ls || !!s.done !== a.done || s.winner !== a.winner) touched = true;
+      s.hs = a.hs; s.ls = a.ls; s.done = a.done; s.winner = a.winner;
+    }
+    function allDone(list) {
+      return !!(list && list.length && list.every(function (s) { return s && s.done; }));
+    }
+    function round(rounds, i) {
+      if (!rounds[i]) rounds[i] = { name: names[i] || ('第 ' + (i + 1) + ' 轮'), series: [] };
+      if (!Array.isArray(rounds[i].series)) rounds[i].series = [];
+      return rounds[i];
+    }
+    function setPairs(r, pairs) {
+      var old = r.series || [], next = [];
+      pairs.forEach(function (pair) {
+        if (!pair || !pair.hi || !pair.lo) return;
+        var found = null;
+        for (var i = 0; i < old.length; i++) {
+          if (old[i] && old[i].hi === pair.hi && old[i].lo === pair.lo) { found = old[i]; break; }
+        }
+        next.push(found || makeSeries(pair.hi, pair.lo));
+      });
+      if (next.length !== old.length) touched = true;
+      r.series = next;
+    }
+    function rebuild(c) {
+      var rounds = po[c].rounds;
+      var first = round(rounds, 0).series;
+      first.forEach(refresh);
+      if (!allDone(first)) {
+        for (var z = 1; z < 3; z++) {
+          if (round(rounds, z).series.length) touched = true;
+          rounds[z].series = [];
+        }
+        return { stage: 0, champion: null };
+      }
+      var seeds = (po[c].seeds || []).map(function (x) { return x.abbr; });
+      var pairs = [];
+      if (po.perConf === 6) {
+        var winners = first.map(function (s) { return s.winner; }).sort(function (a, b) {
+          return seeds.indexOf(a) - seeds.indexOf(b);
+        });
+        pairs = [{ hi: seeds[0], lo: winners[1] }, { hi: seeds[1], lo: winners[0] }];
+      } else {
+        for (var i = 0; i + 1 < first.length; i += 2) {
+          pairs.push({ hi: first[i].winner, lo: first[i + 1].winner });
+        }
+      }
+      var secondRound = round(rounds, 1);
+      setPairs(secondRound, pairs);
+      secondRound.series.forEach(refresh);
+      if (!allDone(secondRound.series)) {
+        if (round(rounds, 2).series.length) touched = true;
+        rounds[2].series = [];
+        return { stage: 1, champion: null };
+      }
+      var thirdRound = round(rounds, 2);
+      setPairs(thirdRound, [{ hi: secondRound.series[0].winner, lo: secondRound.series[1].winner }]);
+      thirdRound.series.forEach(refresh);
+      if (!allDone(thirdRound.series)) return { stage: 2, champion: null };
+      return { stage: 3, champion: thirdRound.series[0].winner };
+    }
+
+    var east = rebuild('E'), west = rebuild('W');
+    if (!east.champion || !west.champion) {
+      if (po.finals) touched = true;
+      po.finals = null;
+      po.champion = null;
+      if (state.champion) touched = true;
+      state.champion = null;
+      po.stage = Math.min(east.stage, west.stage);
+      if (state.phase !== 'playoffs') touched = true;
+      state.phase = 'playoffs';
+      if (state.offseasonStage) { state.offseasonStage = null; touched = true; }
+      return touched;
+    }
+    var eRec = state.teams[east.champion], wRec = state.teams[west.champion];
+    if (!eRec || !wRec) return touched;
+    var hi = pct(eRec) >= pct(wRec) ? east.champion : west.champion;
+    var lo = hi === east.champion ? west.champion : east.champion;
+    if (!po.finals || po.finals.hi !== hi || po.finals.lo !== lo) {
+      po.finals = makeSeries(hi, lo);
+      touched = true;
+    }
+    refresh(po.finals);
+    if (po.finals.done) {
+      po.stage = 4;
+      po.champion = po.finals.winner;
+      state.champion = po.finals.winner;
+      state.phase = 'done';
+    } else {
+      po.stage = 3;
+      if (po.champion) touched = true;
+      po.champion = null;
+      if (state.champion) touched = true;
+      state.champion = null;
+      if (state.phase !== 'playoffs') touched = true;
+      state.phase = 'playoffs';
+      if (state.offseasonStage) { state.offseasonStage = null; touched = true; }
+    }
+    return touched;
+  }
+
   function isSeasonOver(state) {
     return state.phase === 'done';
   }
-
   /* ---------- 赛季滚动 ---------- */
   function deepestRound(state) {
     var po = state.playoffs;
@@ -6516,41 +6733,112 @@
     Object.keys(state.players).forEach(function (n) {
       var p = state.players[n];
       if (!p || p.gp < 20) return;
-      var meta = DATA.players.filter(function (x) { return x.n === n; })[0] || {};
+      var meta = (DATA.players || []).filter(function (x) { return x.n === n; })[0] || {};
+      var age = meta.age != null ? meta.age : 25;
+      var rookie = !!meta.rookie;
+      var gp = p.gp || 1;
+      var pts = p.pts / gp, reb = p.reb / gp, ast = p.ast / gp, stl = p.stl / gp, blk = p.blk / gp, to = p.to / gp;
+      var tp = (p.tpm || 0) / gp;
+      var teamPct = pct(state.teams[p.t]);
+      var impact = pts + 0.7 * reb + 0.9 * ast + 1.5 * stl + 1.5 * blk - to + 12 * teamPct;
+      var defScore = stl * 2.4 + blk * 3.0 + reb * 0.18 + teamPct * 2.2;
+      var da = meta.a || {};
+      if (da.idf != null) defScore += da.idf * 0.035;
+      if (da.pdf != null) defScore += da.pdf * 0.025;
       list.push({
-        n: n, t: p.t, gp: p.gp, o: meta.o || 70, age: meta.age || 25, rookie: !!meta.rookie,
-        pts: p.pts / p.gp, reb: p.reb / p.gp, ast: p.ast / p.gp, stl: p.stl / p.gp, blk: p.blk / p.gp,
-        impact: (p.pts + 0.7 * p.reb + 0.9 * p.ast + 1.5 * p.stl + 1.5 * p.blk - p.to) / p.gp + 12 * pct(state.teams[p.t])
+        n: n, t: p.t, gp: gp, gs: p.gs || 0, min: (p.min || 0) / gp,
+        o: meta.o || 70, age: age, rookie: rookie,
+        pts: pts, reb: reb, ast: ast, stl: stl, blk: blk, to: to, tpm: tp,
+        impact: impact, defScore: defScore, teamPct: teamPct, rank: 0
       });
     });
+    // 同队出场时间排序：用于最佳第六人，避免把首发误判成替补。
+    var byTeam = {};
+    list.forEach(function (p) { (byTeam[p.t] = byTeam[p.t] || []).push(p); });
+    Object.keys(byTeam).forEach(function (t) {
+      byTeam[t].sort(function (a, b) { return b.min - a.min || b.impact - a.impact; })
+        .forEach(function (p, i) { p.teamRank = i + 1; });
+    });
     var byImpact = list.slice().sort(function (a, b) { return b.impact - a.impact; });
+    byImpact.forEach(function (p, i) { p.rank = i + 1; });
     var mvp = byImpact[0] || null;
-    var dpoy = list.slice().sort(function (a, b) { return (b.stl * 2.2 + b.blk * 2.8 + b.reb * 0.12) - (a.stl * 2.2 + a.blk * 2.8 + a.reb * 0.12); })[0] || null;
-    var royPool = list.filter(function (p) { return p.rookie || p.age <= 21; });
+    var dpoy = list.slice().sort(function (a, b) { return b.defScore - a.defScore; })[0] || null;
+    var royPool = list.filter(function (p) { return p.rookie || (p.age <= 20 && p.gp >= 25); });
     var roy = royPool.slice().sort(function (a, b) { return b.impact - a.impact; })[0] || null;
-    var sixth = list.filter(function (p) { return p.gp >= 30; }).sort(function (a, b) {
-      return (b.pts + b.reb * 0.5 + b.ast * 0.7) - (a.pts + a.reb * 0.5 + a.ast * 0.7);
-    }).slice(0, 1)[0] || null;
+    var benchPool = list.filter(function (p) { return p.gp >= 30 && p.teamRank > 5; });
+    if (!benchPool.length) benchPool = list.filter(function (p) { return p.gp >= 30 && p.teamRank > 3; });
+    var sixth = benchPool.slice().sort(function (a, b) {
+      return (b.pts + b.reb * 0.5 + b.ast * 0.7 + b.tpm * 1.5) - (a.pts + a.reb * 0.5 + a.ast * 0.7 + a.tpm * 1.5);
+    })[0] || null;
     var allNba = byImpact.slice(0, 15);
-    var allDef = list.slice().sort(function (a, b) {
-      return (b.stl * 1.8 + b.blk * 2.2 + b.reb * 0.2) - (a.stl * 1.8 + a.blk * 2.2 + a.reb * 0.2);
-    }).slice(0, 10);
+    var allDef = list.slice().sort(function (a, b) { return b.defScore - a.defScore; }).slice(0, 15);
     var allNba1 = allNba.slice(0, 5), allNba2 = allNba.slice(5, 10), allNba3 = allNba.slice(10, 15);
-    var allDef1 = allDef.slice(0, 5), allDef2 = allDef.slice(5, 10);
+    var allDef1 = allDef.slice(0, 5), allDef2 = allDef.slice(5, 10), allDef3 = allDef.slice(10, 15);
     var allRookie = royPool.slice().sort(function (a, b) { return b.impact - a.impact; }).slice(0, 10);
-    return { season: state.season, mvp: mvp, dpoy: dpoy, roy: roy, sixth: sixth, allNba: allNba, allDef: allDef,
-      allNba1: allNba1, allNba2: allNba2, allNba3: allNba3, allDef1: allDef1, allDef2: allDef2, allRookie: allRookie };
+    // 进步最快：优先与上赛季场均 impact 比较；首个赛季用“表现 - 评分预期”作为等效基线。
+    var mipPool = list.filter(function (p) {
+      return p.gp >= 30 && !p.rookie && p.age <= 30 && byImpact.slice(0, 5).indexOf(p) < 0;
+    });
+    mipPool.forEach(function (p) {
+      var prev = state.prevSeasonStats && state.prevSeasonStats[p.n];
+      var prevImpact = prev && prev.impact != null ? +prev.impact : null;
+      var expected = (p.o - 72) * 0.35 + (p.age <= 23 ? 4 : 0);
+      var improvement = prevImpact != null ? p.impact - prevImpact : p.impact - expected;
+      p.mipScore = improvement + p.impact * 0.08 - (p.age >= 29 ? 3 : 0);
+    });
+    var mip = mipPool.slice().sort(function (a, b) { return b.mipScore - a.mipScore; })[0] || null;
+    return {
+      season: state.season, mvp: mvp, dpoy: dpoy, roy: roy, sixth: sixth, mip: mip,
+      allNba: allNba, allDef: allDef, allRookie: allRookie,
+      allNba1: allNba1, allNba2: allNba2, allNba3: allNba3,
+      allDef1: allDef1, allDef2: allDef2, allDef3: allDef3
+    };
   }
 
   function recordAwards(state) {
+    var existing = awardsOf(state, state.season);
+    if (existing) {
+      // 旧版本结算过的赛季可能没有 MIP / 最佳防守三阵，补齐而不重复写入历史。
+      if (!existing.mip || !existing.allDef3) {
+        var fresh = computeAwards(state);
+        if (!existing.mip) existing.mip = fresh.mip;
+        if (!existing.allDef3) existing.allDef3 = fresh.allDef3;
+      }
+      state.seasonAwards = existing;
+      return existing;
+    }
     var a = computeAwards(state);
     state.awardsHistory = state.awardsHistory || [];
     state.awardsHistory.unshift(a);
+    state.seasonAwards = a;
     if (a.mvp) addNews(state, '奖项', '第 ' + state.season + ' 赛季 MVP：' + a.mvp.n + '（' + a.mvp.t + '）');
     if (a.dpoy) addNews(state, '奖项', '最佳防守球员：' + a.dpoy.n + '（' + a.dpoy.t + '）');
     if (a.roy) addNews(state, '奖项', '最佳新秀：' + a.roy.n + '（' + a.roy.t + '）');
+    if (a.mip) addNews(state, '奖项', '进步最快球员：' + a.mip.n + '（' + a.mip.t + '）');
+    if (a.sixth) addNews(state, '奖项', '最佳第六人：' + a.sixth.n + '（' + a.sixth.t + '）');
     // 名人堂只在球员退役时由 retirePlayer 按生涯荣誉/评分判定，现役球员不在此入选。
     return a;
+  }
+
+  function snapshotSeasonStats(state) {
+    var prev = {};
+    Object.keys(state.players || {}).forEach(function (n) {
+      var p = state.players[n] || {};
+      var gp = p.gp || 0;
+      if (gp < 1) return;
+      prev[n] = {
+        gp: gp,
+        min: (p.min || 0) / gp,
+        pts: (p.pts || 0) / gp,
+        reb: (p.reb || 0) / gp,
+        ast: (p.ast || 0) / gp,
+        stl: (p.stl || 0) / gp,
+        blk: (p.blk || 0) / gp,
+        to: (p.to || 0) / gp,
+        impact: ((p.pts || 0) + 0.7 * (p.reb || 0) + 0.9 * (p.ast || 0) + 1.5 * (p.stl || 0) + 1.5 * (p.blk || 0) - (p.to || 0)) / gp + 12 * pct(state.teams[p.t])
+      };
+    });
+    state.prevSeasonStats = prev;
   }
 
   function awardsOf(state, season) {
@@ -7286,7 +7574,7 @@
   function careerTick(state, awards) {
     ensureCareers(state);
     var a = awards || (state.awardsHistory || [])[0] || {};
-    var ids = { mvp: a.mvp && a.mvp.n, dpoy: a.dpoy && a.dpoy.n, roy: a.roy && a.roy.n, sixth: a.sixth && a.sixth.n };
+    var ids = { mvp: a.mvp && a.mvp.n, dpoy: a.dpoy && a.dpoy.n, roy: a.roy && a.roy.n, sixth: a.sixth && a.sixth.n, mip: a.mip && a.mip.n };
     var allNba = (a.allNba || []).map(function (x) { return x.n; });
     var allDef = (a.allDef || []).map(function (x) { return x.n; });
     (DATA.players || []).forEach(function (p) {
@@ -7305,6 +7593,7 @@
       if (ids.dpoy === p.n) c.awards.dpoy++;
       if (ids.roy === p.n) c.awards.roy++;
       if (ids.sixth === p.n) c.awards.sixth++;
+      if (ids.mip === p.n) c.awards.mip = (c.awards.mip || 0) + 1;
       if (allNba.indexOf(p.n) >= 0) c.awards.allNba++;
       if (allDef.indexOf(p.n) >= 0) c.awards.allDef++;
       if (state.champion && p.t === state.champion) c.awards.champ++;
@@ -7315,7 +7604,7 @@
     if (!c) return 0;
     var aw = c.awards || {};
     return (c.seasons || 0) * 2 + (aw.mvp || 0) * 26 + (aw.dpoy || 0) * 13 +
-      (aw.allNba || 0) * 5 + (aw.allDef || 0) * 3 + (aw.champ || 0) * 8 +
+      (aw.allNba || 0) * 5 + (aw.allDef || 0) * 3 + (aw.champ || 0) * 8 + (aw.mip || 0) * 3 +
       Math.max(0, (c.bestO || 0) - 78);
   }
 
@@ -7503,7 +7792,10 @@
     addNews(state, '联盟', '第 ' + state.season + ' 赛季结束，总冠军：' + (state.champion || '—') + '；' +
       teamName(state, state.user) + ' ' + ut.w + '-' + ut.l + (poMet ? '，完成季后赛目标' : '，未完成季后赛目标'));
 
+    // 在重置赛季统计前保存一份场均快照，供下赛季“进步最快球员”比较。
+    snapshotSeasonStats(state);
     state.season++;
+    state.seasonAwards = null;
     // 工资帽随年份推进：增长率按时代各自设定（80 年代 10% 左右，现代 5% 左右）
     state.capScale = Math.round((state.capScale || 1) * (1 + capGrowthNext(state)) * 10000) / 10000;
     capScaleApply(state);
@@ -7560,7 +7852,8 @@
     ensureCareers(state);
     state.goals = makeGoals(state);
     ensurePicks(state);
-    state.draftPreview = generateDraftClass(state, draftYearOf(state));
+    state.draftPreview = null;
+    state.scout.combine = {};
     addNews(state, '球队', '新赛季目标：' + state.goals.wins + ' 胜，' + state.goals.playoff);
     return state;
   }
@@ -7574,6 +7867,8 @@
   var activeSlot = null;
   var autoSaveSuspended = false;
   var saveError = '';
+  var saveNotice = '';
+  var MAX_SAVE_SLOTS = 6;
   var lastStorageError = '';
 
   function readRaw(key) {
@@ -7584,15 +7879,15 @@
     catch (e) { lastStorageError = (e && e.name) || 'StorageError'; return false; }
   }
   function saveErrorText() {
-    return lastStorageError === 'QuotaExceededError'
-      ? '浏览器存档空间不足，请删除不用的存档槽后重试' : '浏览器存储不可用';
+    if (lastStorageError === 'QuotaExceededError') return '浏览器存档空间不足，请删除不用的存档槽或清理站点数据后重试';
+    if (lastStorageError === 'SecurityError') return '浏览器禁止本地存储，请关闭无痕模式或允许本站保存数据';
+    if (!lastStorageError) return '浏览器存储不可用';
+    return '浏览器存储不可用（' + lastStorageError + '）';
   }
   function getSaveError() { return saveError; }
   // 存档 JSON 里有大量重复的球员/赛程字段，压缩后再写入 localStorage。
   // 旧存档仍是明文，读取时自动识别；新存档带 lz1: 前缀。
-  function encodeSave(state) {
-    var raw;
-    try { raw = JSON.stringify(state); } catch (e) { return null; }
+  function packedFromRaw(raw) {
     if (typeof LZString !== 'undefined' && LZString.compressToUTF16) {
       try {
         var packed = LZString.compressToUTF16(raw);
@@ -7601,8 +7896,53 @@
     }
     return raw;
   }
-  function decodeSave(raw) {
-    if (typeof raw !== 'string') return null;
+  function encodeSave(state) {
+    var raw;
+    try { raw = JSON.stringify(state); } catch (e) { return null; }
+    return packedFromRaw(raw);
+  }
+  // 存档压缩放到 Worker 里做：LZString 压缩 1MB 级状态在主线程会占 100ms+，
+  // 手机上接近 500ms，正是“开始联盟/自动保存”卡顿的来源。先立即写明文保证
+  // 存档不丢，再由 Worker 压缩后原位替换；Worker 不可用时保留明文存档。
+  var saveCompressWorker = null, saveCompressSeq = 0, saveCompressPending = {};
+  function saveCompressLzUrl() {
+    try { return new URL('lz-string.min.js', location.href).href; } catch (e) { return 'lz-string.min.js'; }
+  }
+  function ensureSaveCompressWorker() {
+    if (saveCompressWorker) return saveCompressWorker;
+    if (typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL) return null;
+    try {
+      var code = "self.onmessage=function(e){var d=e.data;if(!d||d.cmd!=='compress')return;try{importScripts(d.lz);var p=LZString.compressToUTF16(d.raw);self.postMessage({id:d.id,packed:p})}catch(err){self.postMessage({id:d.id,error:String((err&&err.message)||err)})}};";
+      var url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+      var w = new Worker(url);
+      w.onmessage = function (e) {
+        var d = e.data || {}, rec = saveCompressPending[d.id];
+        if (!rec) return;
+        delete saveCompressPending[d.id];
+        if (d.error || !d.packed || d.packed.length >= rec.raw.length) return;
+        var key = SLOT_PREFIX + rec.id;
+        // 只有当前仍是最新明文时才替换，避免覆盖刚写入的新进度。
+        if (readRaw(key) !== rec.raw) return;
+        writeRaw(key, SAVE_COMPRESS_PREFIX + d.packed);
+      };
+      w.onerror = function () {
+        try { w.terminate(); } catch (e) {}
+        saveCompressWorker = null;
+        saveCompressPending = {};
+      };
+      saveCompressWorker = w;
+      return w;
+    } catch (e) { return null; }
+  }
+  function compressSlotInBackground(id, raw) {
+    var w = ensureSaveCompressWorker();
+    if (!w) return;
+    var seq = ++saveCompressSeq;
+    saveCompressPending[seq] = { id: id, raw: raw };
+    try { w.postMessage({ cmd: 'compress', id: seq, raw: raw, lz: saveCompressLzUrl() }); }
+    catch (e) { delete saveCompressPending[seq]; }
+  }
+  function decodeSave(raw) {    if (typeof raw !== 'string') return null;
     if (raw.indexOf(SAVE_COMPRESS_PREFIX) === 0) {
       if (typeof LZString === 'undefined' || !LZString.decompressFromUTF16) return null;
       try {
@@ -7615,6 +7955,14 @@
   function isCompressedSave(raw) {
     return typeof raw === 'string' && raw.indexOf(SAVE_COMPRESS_PREFIX) === 0;
   }
+  function compactLegacyKey() {
+    var raw = readRaw(KEY);
+    if (!raw || isCompressedSave(raw)) return false;
+    try { JSON.parse(raw); } catch (e) { return false; }
+    var packed = packedFromRaw(raw);
+    if (packed && packed.length < raw.length && writeRaw(KEY, packed)) return true;
+    return false;
+  }
   function compactSlotPayloads(exceptId) {
     var idx = loadIndex();
     var changed = false;
@@ -7624,24 +7972,62 @@
       var key = SLOT_PREFIX + id;
       var raw = readRaw(key);
       if (!raw || isCompressedSave(raw)) continue;
-      var state = null;
-      try { state = JSON.parse(raw); } catch (e) { continue; }
-      var packed = encodeSave(state);
+      try { JSON.parse(raw); } catch (e) { continue; }
+      var packed = packedFromRaw(raw);
       if (packed && packed.length < raw.length && writeRaw(key, packed)) changed = true;
     }
+    if (compactLegacyKey()) changed = true;
     return changed;
   }
-  function writeSlotPayload(state, id) {
-    var payload = encodeSave(state);
-    if (!payload) { saveError = '存档序列化失败'; return false; }
-    if (writeRaw(SLOT_PREFIX + id, payload)) { saveError = ''; return true; }
-    saveError = saveErrorText();
-    // 首次写入旧档时可能刚好卡在配额边缘；先把旧档压缩，再重试一次。
-    if (compactSlotPayloads(id)) {
-      payload = encodeSave(state);
-      if (payload && writeRaw(SLOT_PREFIX + id, payload)) { saveError = ''; return true; }
-      saveError = saveErrorText();
+  function pruneSlotForSpace(exceptId) {
+    var idx = ensureSlots();
+    var active = getActiveSlot();
+    var list = idx.slots.filter(function (s) {
+      return s && s.id !== exceptId && s.id !== active;
+    }).sort(function (a, b) { return (a.updatedAt || 0) - (b.updatedAt || 0); });
+    if (!list.length) {
+      list = idx.slots.filter(function (s) { return s && s.id !== exceptId; })
+        .sort(function (a, b) { return (a.updatedAt || 0) - (b.updatedAt || 0); });
     }
+    if (!list.length) return false;
+    return deleteSlot(list[0].id);
+  }
+  function getSaveNotice() { return saveNotice; }
+  function getSlotLimit() { return MAX_SAVE_SLOTS; }
+  function writeSlotPayload(state, id) {
+    var raw;
+    try { raw = JSON.stringify(state); } catch (e) { saveError = '存档序列化失败'; return false; }
+    if (!raw) { saveError = '存档序列化失败'; return false; }
+    // 大赛季状态明文约 0.5~0.8MB；直接写明文会让几个存档迅速吃满 5MB 配额。
+    // 超过阈值就先同步压缩再写，既减少占用，也避免“看起来保存成功、下次却打不开”。
+    var payload = raw.length > 180000 ? packedFromRaw(raw) : raw;
+    var key = SLOT_PREFIX + id;
+    var oldRaw = readRaw(key);
+    // 覆盖当前槽时 localStorage 需要同时容纳新旧两份；存档越接近配额上限，
+    // 越容易出现“明明只改了一场却保存失败”。失败时先压缩其他槽，再腾出当前槽重试。
+    if (writeRaw(key, payload)) {
+      saveError = '';
+      if (payload === raw) compressSlotInBackground(id, raw);
+      return true;
+    }
+    var packed = packedFromRaw(raw);
+    if (packed !== payload && writeRaw(key, packed)) {
+      saveError = '';
+      return true;
+    }
+    if (compactSlotPayloads(id) && writeRaw(key, packed)) { saveError = ''; return true; }
+    if (pruneSlotForSpace(id) && writeRaw(key, packed)) {
+      saveError = '';
+      saveNotice = '存档空间不足，已自动清理最旧的非当前存档';
+      return true;
+    }
+    // 最后手段：先删掉当前槽的旧 payload，腾出完整空间再写；失败则恢复旧档。
+    if (oldRaw) {
+      removeRaw(key);
+      if (writeRaw(key, packed)) { saveError = ''; return true; }
+      writeRaw(key, oldRaw);
+    }
+    saveError = saveErrorText();
     return false;
   }
   function removeRaw(key) {
@@ -7714,10 +8100,13 @@
             writeIndex(idx);
             activeSlot = id;
             writeRaw(ACTIVE_SLOT_KEY, id);
+            // 旧 KEY 只作为回滚备份保留；压缩它，避免和正式槽位一起吃掉配额。
+            if (legacyPayload.length < legacyRaw.length) writeRaw(KEY, legacyPayload);
           }
         }
       }
     }
+    compactLegacyKey();
     return idx;
   }
   function putSlot(state, id) {
@@ -7745,12 +8134,19 @@
     return 'save_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
   }
   function createSlot(state) {
+    saveNotice = '';
+    var idx = ensureSlots();
+    if (idx.slots.length >= MAX_SAVE_SLOTS) {
+      saveError = '存档位已满（最多 ' + MAX_SAVE_SLOTS + ' 个），请先删除不用的存档，或使用「保存到当前槽」';
+      return null;
+    }
     return putSlot(state, newSlotId());
   }
   function save(state, slotId) {
     // 删掉当前存档后，自动保存必须停手：否则关闭游戏时会把内存里的进度
     // 又写成一个新槽位（或覆盖剩下的另一个槽），看起来像“删了没效果”。
     if (!slotId && autoSaveSuspended) return false;
+    saveNotice = '';
     var id = slotId || activeSlot || readRaw(ACTIVE_SLOT_KEY);
     if (!id) {
       var idx = ensureSlots();
@@ -7827,7 +8223,120 @@
   }
   function hasSave() { return listSaves().length > 0; }
 
+  function migrateChineseNames(s) {
+    if (!s) return s;
+    var hasEnglish = false;
+    var isEn = function (n) { return /^[A-Za-z]/.test(decodeName(String(n || ''))); };
+    if (s.players) Object.keys(s.players).forEach(function (k) { if (isEn(k)) hasEnglish = true; });
+    (s.basePlayers || []).forEach(function (p) { if (p && isEn(p.en || p.n)) hasEnglish = true; });
+    (s.extraPlayers || []).forEach(function (p) { if (p && isEn(p.en || p.n)) hasEnglish = true; });
+    if (!hasEnglish) return s;
+    // 新数据里的中文名已经由 setData 生成；旧存档优先对齐这些名字，避免重名后缀不一致。
+    var knownByEn = {};
+    (DATA && DATA.players ? DATA.players : []).forEach(function (p) {
+      if (p && p.en && p.n) knownByEn[p.en] = p.n;
+    });
+    var map = {}, used = {};
+    function mapName(name) {
+      if (name == null || name === '') return name;
+      var en = decodeName(String(name));
+      if (/[\u4e00-\u9fff]/.test(en)) return en;
+      if (knownByEn[en]) { map[en] = knownByEn[en]; used[knownByEn[en]] = 1; return knownByEn[en]; }
+      if (map[en]) return map[en];
+      var zh = zhUniqueOf(en, en, used, '');
+      if (used[zh]) {
+        var i = 2;
+        while (used[zh + '（' + i + '）']) i++;
+        zh = zh + '（' + i + '）';
+      }
+      used[zh] = 1;
+      map[en] = zh;
+      return zh;
+    }
+    function renamePlayer(p) {
+      if (!p) return;
+      var en = p.en || (isEn(p.n) ? p.n : '');
+      if (en) p.en = en;
+      if (isEn(p.n)) p.n = mapName(p.n);
+    }
+    function renamePlayers(list) { (list || []).forEach(renamePlayer); }
+    function renameKeyed(obj) {
+      if (!obj || typeof obj !== 'object') return obj;
+      var out = {};
+      Object.keys(obj).forEach(function (k) {
+        var nk = isEn(k) ? mapName(k) : k;
+        if (out[nk] == null) out[nk] = obj[k];
+        else if (obj[k] && out[nk] && typeof obj[k] === 'object' && typeof out[nk] === 'object') Object.assign(out[nk], obj[k]);
+      });
+      return out;
+    }
+    function renameNames(list) { return (list || []).map(function (n) { return isEn(n) ? mapName(n) : n; }); }
+    function renameAward(a) {
+      if (!a) return;
+      ['mvp', 'dpoy', 'roy', 'sixth', 'mip'].forEach(function (k) { if (a[k] && a[k].n) a[k].n = mapName(a[k].n); });
+      ['allNba', 'allDef', 'allRookie', 'allNba1', 'allNba2', 'allNba3', 'allDef1', 'allDef2', 'allDef3'].forEach(function (k) {
+        (a[k] || []).forEach(function (x) { if (x && x.n) x.n = mapName(x.n); });
+      });
+    }
+    renamePlayers(s.basePlayers);
+    renamePlayers(s.extraPlayers);
+    if (s.players) {
+      var np = {};
+      Object.keys(s.players).forEach(function (k) {
+        var p = s.players[k] || {};
+        var en = p.en || (isEn(k) ? k : (isEn(p.n) ? p.n : ''));
+        if (en) p.en = en;
+        var nk = isEn(k) ? mapName(k) : (isEn(p.n) ? mapName(p.n) : k);
+        p.n = nk;
+        if (np[nk] == null) np[nk] = p;
+        else if (p.gp > (np[nk].gp || 0)) np[nk] = p;
+      });
+      s.players = np;
+    }
+    ['contracts', 'roles', 'minutes', 'assignments', 'injuries', 'injuryDetails', 'careers'].forEach(function (f) {
+      s[f] = renameKeyed(s[f]);
+    });
+    if (s.training) s.training.dev = renameKeyed(s.training.dev);
+    if (s.scout) {
+      s.scout.seen = renameKeyed(s.scout.seen);
+      s.scout.watch = renameNames(s.scout.watch);
+    }
+    s.unaffiliated = renameNames(s.unaffiliated);
+    s.retired = renameNames(s.retired);
+    (s.retired || []).forEach(function (x) { if (x && typeof x === 'object' && x.n) x.n = mapName(x.n); });
+    (s.trades || []).forEach(function (t) { if (t && t.n) t.n = mapName(t.n); });
+    (s.hallOfFame || []).forEach(function (h) { if (h && h.n) h.n = mapName(h.n); });
+    (s.history || []).forEach(function (h) { if (h && h.mvp) h.mvp = mapName(h.mvp); });
+    if (s.retirementWindow) {
+      (s.retirementWindow.candidates || []).forEach(function (c) { if (c && c.n) c.n = mapName(c.n); });
+      s.retirementWindow.stayed = renameNames(s.retirementWindow.stayed);
+    }
+    (s.awardsHistory || []).forEach(renameAward);
+    renameAward(s.seasonAwards);
+    if (s.tradeBlock) {
+      s.tradeBlock.mine = renameNames(s.tradeBlock.mine);
+      if (s.tradeBlock.league) {
+        Object.keys(s.tradeBlock.league).forEach(function (t) { s.tradeBlock.league[t] = renameNames(s.tradeBlock.league[t]); });
+      }
+    }
+    if (s.freeAgency) {
+      var fa = s.freeAgency;
+      fa.pool = renameNames(fa.pool);
+      ['signings', 'pending', 'options'].forEach(function (k) {
+        (fa[k] || []).forEach(function (x) { if (x && x.n) x.n = mapName(x.n); });
+      });
+      ['counterOffers', 'birdRights', 'capHolds', 'qo'].forEach(function (k) { fa[k] = renameKeyed(fa[k]); });
+    }
+    if (s.draft) {
+      if (s.draft.prospects) renamePlayers(s.draft.prospects);
+      if (s.draft.pool) renamePlayers(s.draft.pool);
+    }
+    if (s.draftPreview && s.draftPreview.prospects) renamePlayers(s.draftPreview.prospects);
+    return s;
+  }
+
   function normalizeStateNames(s) {
+    migrateChineseNames(s);
     var ren = function (obj) {
       if (!obj) return obj;
       Object.keys(obj).forEach(function (k) {
@@ -7959,6 +8468,8 @@
     s.injuryHistory = s.injuryHistory || [];
     s.agingLog = s.agingLog || [];
     s.awardsHistory = s.awardsHistory || [];
+    s.seasonAwards = s.seasonAwards || null;
+    s.prevSeasonStats = s.prevSeasonStats || {};
     s.careers = s.careers || {};
     s.retired = s.retired || [];
     s.pickSwaps = s.pickSwaps || [];
@@ -8063,7 +8574,8 @@
     ensurePicks(s);
     // 旧存档的选秀预览没有 source 字段，或还是旧的 generated 随机名单；读档时重建。
     if (s.draftPreview && s.draftPreview.source !== 'real' && s.draftPreview.source !== 'future') s.draftPreview = null;
-    if (!s.draftPreview) s.draftPreview = generateDraftClass(s, draftYearOf(s));
+    // 不在读档时同步生成下届选秀班；进入选秀/球探页时由 ensureDraftPreview 懒生成。
+    if (!s.draftPreview) s.draftPreview = null;
     if (!s.scenarios || !Object.keys(s.scenarios).length) {
       s.scenarios = {};
       Object.keys(s.teams).forEach(function (ab) { s.scenarios[ab] = scenarioFor(s, ab); });
@@ -8075,7 +8587,8 @@
     ensureStaff(s);
     ensureOfficeTasks(s);
     computeRivals(s);
-    s.scout.combine = s.scout.combine && s.scout.combine.length ? s.scout.combine : buildCombine(s);
+    s.scout.combine = s.scout.combine && s.scout.combine.length ? s.scout.combine : [];
+    repairPlayoffSeries(s);
     return s;
   }
 
@@ -8098,13 +8611,14 @@
     regularSeasonDone: regularSeasonDone, lastPlayedDay: lastPlayedDay,
     standings: standings, playerLeaders: playerLeaders, mvp: mvp, finalsMVP: finalsMVP,
     buildPlayoffs: buildPlayoffs, currentSeries: currentSeries, playSeriesGame: playSeriesGame,
-    autoSeries: autoSeries, advanceRoundIfDone: advanceRoundIfDone, isSeasonOver: isSeasonOver,
+    autoSeries: autoSeries, advanceRoundIfDone: advanceRoundIfDone, repairPlayoffSeries: repairPlayoffSeries, isSeasonOver: isSeasonOver,
     simPlayin: simPlayin, playPlayinGame: playPlayinGame, currentPlayinGame: currentPlayinGame, buildPlayin: buildPlayin, playInEnabled: playInEnabled,
     save: save, load: load, clearSave: clearSave, hasSave: hasSave, resetData: resetData, newSeason: newSeason,
     encodeSave: encodeSave, decodeSave: decodeSave,
     createSlot: createSlot, listSaves: listSaves, loadSlot: loadSlot, deleteSlot: deleteSlot,
     setActiveSlot: setActiveSlot, getActiveSlot: getActiveSlot,
     getSaveError: getSaveError, compactSaves: function () { return compactSlotPayloads(null); },
+    getSaveNotice: getSaveNotice, getSlotLimit: getSlotLimit,
     migrate: migrate,
     // 经营 / 教练 / 训练 / 球探 / 数据
     styleOf: styleOf, rosterOf: rosterOf, teamOvr: teamOvr, payrollOf: payrollOf,
@@ -8132,7 +8646,7 @@
     TRADE_AI: TRADE_AI, TRADE_POS_CN: TRADE_POS_CN,
     applyTrades: applyTrades, injuryList: injuryList,
     // v5 时代 / 选秀 / 自由市场 / 自动化 / GM
-    generateDraftClass: generateDraftClass, draftClassSize: draftClassSize, previewScenario: previewScenario,
+    generateDraftClass: generateDraftClass, ensureDraftPreview: ensureDraftPreview, draftClassSize: draftClassSize, previewScenario: previewScenario,
     ensurePicks: ensurePicks, draftYearOf: draftYearOf,
     scenarioFor: scenarioFor, startDraft: startDraft, runDraft: runDraft,
     draftUserPick: draftUserPick, draftAiUserPick: draftAiUserPick, currentDraftPick: currentDraftPick,
@@ -8171,6 +8685,7 @@
     expiringTradeExceptions: expiringTradeExceptions, addTradeException: addTradeException,
     resolveTeamOption: resolveTeamOption, makeQualifyingOffer: makeQualifyingOffer, capHoldTotal: capHoldTotal,
     computeAwards: computeAwards, recordAwards: recordAwards, awardsOf: awardsOf,
+    userSeasonDone: userSeasonDone, finishRegularSeason: finishRegularSeason,
     dailyView: dailyView, dayLeaders: dayLeaders, injuryHistoryList: injuryHistoryList, seasonRecap: seasonRecap,
     agingLog: agingLog, agePlayers: agePlayers, ensureProgressionMeta: ensureProgressionMeta, progressionPhase: progressionPhase, peakRangeFor: peakRangeFor, potentialRangeFor: potentialRangeFor, potentialGradeFor: potentialGradeFor, INJURY_TYPES: INJURY_TYPES,
     applyAttributeDelta: applyAttributeDelta, attributePointBudget: attributePointBudget,

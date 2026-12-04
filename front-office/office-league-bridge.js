@@ -247,6 +247,7 @@
       var salary = c.salary != null ? c.salary : FO.fairSalary({ n: p.n, o: p.o, age: age, pot: pot }, state);
       state.players.push({
         n: p.n,
+        en: p.en || p.n,
         t: p.t,
         p: p.p || 'SF',
         pz: p.pz || '',

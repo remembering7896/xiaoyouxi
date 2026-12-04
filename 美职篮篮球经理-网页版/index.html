@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>我的篮球经理王朝</title>
+<meta name="description" content="从选秀、交易到总冠军，打造属于你的篮球王朝。">
+<meta name="application-name" content="我的篮球经理王朝">
+<meta name="apple-mobile-web-app-title" content="我的篮球经理王朝">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#07110f">
+<meta property="og:title" content="我的篮球经理王朝">
+<meta property="og:description" content="从选秀、交易到总冠军，打造属于你的篮球王朝。">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icon/app-icon-32.png?v=20261204-name2">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon/app-icon-192.png?v=20261204-name2">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icon/app-icon-180.png?v=20261204-name2">
+<link rel="manifest" href="manifest.webmanifest?v=20261204-name2">
+<link rel="stylesheet" href="style.css?v=20261128-rz14">
+<link rel="stylesheet" href="front-office/office-league.css?v=20261204-office6">
+<link rel="stylesheet" href="app.css">
+<script>
+/* 全屏容器安全区：容器若下发了安全距离就用容器值，未下发则沿用 CSS 的 env()，
+   只覆盖已有值，不叠加，避免顶部出现双层留白 */
+(function(){
+  try{
+    var cfg = window.__COLORBOX_AI_CONFIG__;
+    if(!cfg) return;                                  /* 普通浏览器：交给 CSS env() */
+    var sa = cfg.safeArea || cfg.safeInsets || {};
+    var top = Number(cfg.safeTop || cfg.safeAreaTop || cfg.statusBarHeight || cfg.topInset || sa.top || 0);
+    var right = Number(cfg.safeRight || cfg.safeAreaRight || cfg.rightInset || sa.right || 0);
+    var root = document.documentElement;
+    if(top > 0) root.style.setProperty('--cbs-top', top + 'px');
+    if(right > 0) root.style.setProperty('--cbs-right', right + 'px');
+    else root.style.setProperty('--cbs-right', 'max(env(safe-area-inset-right, 0px), var(--cbs-tool-w))');
+  }catch(e){}
+})();
+</script>
+<script type="application/json" id="shaper-repair">
+{
+  "repairTaskIds": [
+    "repair_task_db9d9680e3648b045a1cabaf7c2dd95c",
+    "repair_task_61abc6107214c9520789a88842d7cbfd",
+    "repair_task_823f325f20028cd47fb7359c01d26a1b"
+  ]
+}
+</script>
+</head>
+<body>
+<div id="boot-splash" role="status" aria-live="polite">
+  <div class="bs-icon"><img src="assets/icon/app-icon-192.png?v=20261204-name2" alt=""></div>
+  <div class="bs-logo">我的篮球经理王朝</div>
+  <div class="bs-sub">MY BASKETBALL DYNASTY</div>
+  <div class="bs-bar"><i></i></div>
+  <div class="bs-tip">正在加载球队与球员数据…</div>
+</div>
+<section id="vStart" class="view start-view">
+  <div class="start-bg"></div>
+  <div class="start-veil"></div>
+  <div class="start-shell">
+    <header class="start-head">
+      <div class="start-mark"><i></i> 篮球经理王朝 <span>/ DYNASTY</span></div>
+      <div class="start-head-right">
+        <div class="start-season">26<span>/</span>27 <small>SEASON</small></div>
+        <div class="bgm-player start-bgm" id="startBgmPlayer" aria-label="背景音乐播放器">
+          <span class="bgm-label" title="背景音乐" aria-hidden="true">♫</span>
+          <button class="bgm-btn" id="startBgmPrev" type="button" title="上一曲" aria-label="上一曲">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM19 5v14L9 12z"/></svg>
+          </button>
+          <button class="bgm-btn bgm-main" id="startBgmToggle" type="button" title="播放背景音乐" aria-label="播放背景音乐">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+          <button class="bgm-btn" id="startBgmNext" type="button" title="下一曲" aria-label="下一曲">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM5 5v14l10-7z"/></svg>
+          </button>
+          <span class="bgm-name" id="startBgmName">Nobody's Holding Us Down</span>
+        </div>
+      </div>
+    </header>
+    <main class="start-main">
+      <div class="start-kicker">篮球经理 · 王朝经营模拟</div>
+      <h1 class="start-title"><span class="start-logo">我的篮球经理</span><span class="start-cn">王朝</span></h1>
+      <p class="start-lead">从选秀、交易到总冠军，接管一支球队，写下属于你的篮球王朝。</p>
+    </main>
+    <footer class="start-bottom">
+      <div class="start-stats">
+        <div><b>6</b><span>个时代</span></div>
+        <div><b>30</b><span>支球队</span></div>
+        <div><b>82</b><span>场赛季</span></div>
+      </div>
+      <div class="start-actions">
+        <button class="start-primary" id="btnNewCareer">
+          <b>打造王朝球队</b>
+          <span>选择时代与球队，开启新联盟</span>
+        </button>
+        <button class="start-load" id="btnLoadGame">
+          <span>读取存档</span>
+          <em id="startSaveCount">0</em>
+        </button>
+      </div>
+      <div class="start-foot">单机离线 · 本地存档，虎扑 App 内可云同步</div>
+    </footer>
+  </div>
+  <div class="save-panel hidden" id="savePanel">
+    <div class="save-sheet" role="dialog" aria-modal="true" aria-labelledby="savePanelTitle">
+      <header class="save-head">
+        <div>
+          <b id="savePanelTitle">读取存档</b>
+          <span>选择一个王朝继续，或打造新的球队</span>
+        </div>
+        <button class="save-close" id="btnCloseSaves" aria-label="关闭存档面板">×</button>
+      </header>
+      <div class="save-list" id="saveList"></div>
+      <div class="cloud-save" data-cloud-card>
+        <div class="cloud-save-main">
+          <b>云存档</b>
+          <span data-cloud-state>正在检查云端存档…</span>
+          <small data-cloud-meta>登录虎扑 App 后可跨设备恢复</small>
+        </div>
+        <div class="cloud-save-actions">
+          <button type="button" data-cloud-action="restore" disabled>云端恢复</button>
+          <button type="button" data-cloud-action="upload" disabled>上传当前</button>
+        </div>
+      </div>
+      <footer class="save-panel-foot">
+        <button class="save-new" id="btnNewFromSaves">打造新王朝</button>
+        <span>每个新联盟都会单独保存，不会覆盖旧存档</span>
+      </footer>
+    </div>
+  </div>
+</section>
+<audio id="bgmAudio" preload="none"></audio>
+<audio id="uiClickAudio" preload="auto" src="assets/audio/ui-click.wav"></audio>
+<div class="wrap">
+  <div class="topbar">
+    <img class="topbar-mark" id="topbarMark" alt="" aria-hidden="true" onerror="this.style.display='none'">
+    <div class="brand"><b>篮球经理王朝</b><span>NBA 数据 · 多时代 · 82 场 <em style="font-style:normal;color:#7ee2a8;font-size:11px">v2026.12.04-dynasty4</em></span></div>
+    <div class="grow"></div>
+    <span class="pill" id="seasonTag">2026-27 赛季</span>
+    <span class="pill" id="teamTag">—</span>
+    <div class="bgm-player" id="bgmPlayer" aria-label="背景音乐播放器">
+      <span class="bgm-label" title="背景音乐" aria-hidden="true">♫</span>
+      <button class="bgm-btn" id="bgmPrev" type="button" title="上一曲" aria-label="上一曲">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM19 5v14L9 12z"/></svg>
+      </button>
+      <button class="bgm-btn bgm-main" id="bgmToggle" type="button" title="播放背景音乐" aria-label="播放背景音乐">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+      <button class="bgm-btn" id="bgmNext" type="button" title="下一曲" aria-label="下一曲">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM5 5v14l10-7z"/></svg>
+      </button>
+      <span class="bgm-name" id="bgmName">Nobody's Holding Us Down</span>
+    </div>
+    <button class="tbtn" id="btnHupu">社区</button>
+    <button class="tbtn" id="btnSave">保存</button>
+    <button class="tbtn" id="btnQuit">主菜单</button>
+  </div>
+
+  <!-- 竖屏只读状态条：资金 / 薪资 / 帽位（数字大号高亮） -->
+  <div class="mu-status" id="muStatus" aria-live="polite">
+    <div><span>可用资金</span><b id="muMoney">—</b></div>
+    <div><span>薪资总额</span><b id="muPayroll">—</b></div>
+    <div><span>帽位</span><b id="muCap">—</b></div>
+  </div>
+
+  <nav class="nav hidden" id="nav">
+    <button data-v="vHub" class="on">首页</button>
+    <button data-v="vCalendar">日历</button>
+    <button data-v="vCoach">执教</button>
+    <button data-v="vScout">球员考察</button>
+    <button data-v="vTrain">训练</button>
+    <button data-v="vOffice">行政办公室</button>
+    <button data-v="vDraft">选秀</button>
+    <button data-v="vFA">自由市场</button>
+    <button data-v="vStats">数据与排名</button>
+    <button data-v="vPo">季后赛</button>
+    <button data-v="vNews">联盟新闻</button>
+    <button data-v="vHistory">历史</button>
+  </nav>
+
+  <section id="vSetup" class="view">
+    <div class="setup-head">
+      <h1>建立你的篮球王朝</h1>
+      <p>选择时代与球队 · 球队数量随时代 · 82 场 · 完整选秀、自由市场、工资帽与土豪线</p>
+    </div>
+    <div class="era-grid" id="eraGrid"></div>
+    <div class="setup-note" id="eraNote"></div>
+    <div class="team-grid" id="teamGrid"></div>
+    <div class="auto-row" id="autoRow"></div>
+    <div class="auto-row" id="archiveRow"></div>
+    <div class="scenario-card" id="scenarioBox"></div>
+    <div class="setup-foot">
+      <button class="btn" id="btnStart" disabled>开始联盟</button>
+      <span class="hint" id="pickHint">先选时代，再选一支球队</span>
+    </div>
+  </section>
+
+  <section id="vHub" class="view hidden">
+    <div class="hub">
+      <div class="col">
+        <div class="card" id="myCard"></div>
+        <div class="card">
+          <div class="card-h"><b>联盟赛果</b><span class="spacer"></span><span id="dayLbl">—</span></div>
+          <div class="games" id="dayGames"></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><b>我的近况</b><span class="spacer"></span><span id="myRecLbl"></span></div>
+          <div class="games" id="myGames"></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card">
+          <div class="card-h"><b>战绩榜</b><span class="spacer"></span>
+            <div class="tabbar" id="confTabs">
+              <button class="tab on" data-conf="E">东部</button>
+              <button class="tab" data-conf="W">西部</button>
+            </div>
+          </div>
+          <div id="standings"></div>
+        </div>
+        <div class="card" id="leadersCard">
+          <div class="card-h"><b>球员榜</b><span class="spacer"></span>
+            <div class="tabbar" id="leadTabs">
+              <button class="tab on" data-k="pts">得分</button>
+              <button class="tab" data-k="reb">篮板</button>
+              <button class="tab" data-k="ast">助攻</button>
+              <button class="tab" data-k="stl">抢断</button>
+              <button class="tab" data-k="blk">盖帽</button>
+            </div>
+          </div>
+          <div class="leaders" id="leaders"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="vPo" class="view hidden">
+    <div class="po-head">
+      <h2>季后赛</h2>
+      <span class="pill" id="poStage">首轮</span>
+      <div class="spacer"></div>
+      <button class="btn ghost" id="poSimGame" title="模拟当前可播报的下一场">模拟本场</button>
+      <button class="btn ghost" id="poSimRound" title="模拟本轮；若本场落败即被淘汰，会先弹窗确认">模拟本轮</button>
+      <button class="btn ghost" id="poSimAll">模拟整个季后赛</button>
+      <button class="btn" id="poWatch">虚拟播报我的比赛</button>
+    </div>
+    <div id="poBody"></div>
+  </section>
+
+  <section id="vOffice" class="view hidden"><div id="officeBody"></div></section>
+  <section id="vCoach" class="view hidden"><div id="coachBody"></div></section>
+  <section id="vScout" class="view hidden"><div id="scoutBody"></div></section>
+  <section id="vTrain" class="view hidden"><div id="trainBody"></div></section>
+<section id="vProgress" class="view hidden"><div id="progressBody"></div></section>
+  <section id="vStats" class="view hidden"><div id="statsBody"></div></section>
+  <section id="vNews" class="view hidden"><div id="newsBody"></div></section>
+  <section id="vCalendar" class="view hidden"><div id="calendarBody"></div></section>
+  <section id="vDraft" class="view hidden"><div id="draftBody"></div></section>
+  <section id="vFA" class="view hidden"><div id="faBody"></div></section>
+  <section id="vHistory" class="view hidden"><div id="historyBody"></div></section>
+
+  <!-- 竖屏：底部 5 Tab + 通栏主按钮 + 撤销条 + 更多抽屉 -->
+  <nav class="mu-tabbar" id="muTabbar" aria-label="手机主导航">
+    <button type="button" data-mu="vHub"><span class="ico">⌂</span>首页</button>
+    <button type="button" data-mu="vCalendar"><span class="ico">▦</span>赛程</button>
+    <button type="button" data-mu="office:roster"><span class="ico">◉</span>球队</button>
+    <button type="button" data-mu="office:trade"><span class="ico">⇄</span>交易</button>
+    <button type="button" data-mu="more"><span class="ico">⋯</span>更多</button>
+  </nav>
+  <div class="mu-actionbar" id="muActionbar">
+    <div class="mu-ab-side">
+      <button type="button" class="mu-ab-sub" id="muAbWatch">虚拟播报</button>
+      <button type="button" class="mu-ab-sub" id="muAbSim">模拟本场</button>
+    </div>
+    <button type="button" class="mu-ab-main" id="muAbMain">进入季后赛</button>
+  </div>
+  <div class="mu-undo" id="muUndo"><span id="muUndoText"></span><button type="button" id="muUndoBtn">撤销</button></div>
+  <div class="mu-sheet" id="muMore" aria-hidden="true">
+    <div class="mask" data-mu-close></div>
+    <div class="body" role="dialog" aria-modal="true" aria-label="更多模块与设置">
+      <div class="grab"></div>
+      <div class="mu-sheet-head"><b>更多</b><span>全部模块 · 显示设置</span></div>
+      <div class="mu-grid" id="muMoreGrid"></div>
+      <div class="mu-grid" style="margin-top:10px">
+        <button type="button" class="wide" id="muSave"><span class="ico">⤓</span>保存进度</button>
+        <button type="button" class="wide" id="muQuit"><span class="ico">⏻</span>返回主菜单</button>
+      </div>
+      <div class="mu-opts">
+        <button type="button" id="muLefty">左利手布局：关</button>
+        <button type="button" id="muStyle">新版竖屏 UI：开</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 虚拟现场播报 -->
+<div class="ov bc hidden" id="ov">
+  <div class="bc-arena" id="ovArena">
+    <div class="bc-crowd"></div>
+    <header class="bc-top">
+      <div class="bc-brand"><span class="bc-live-dot"></span><b>王朝 LIVE</b><em>虚拟现场播报</em></div>
+      <div class="bc-venue" id="ovVenue">DYNASTY ARENA · 虚拟现场</div>
+      <div class="bc-clock"><span id="ovQ">Q1</span><b id="ovClock">12:00</b></div>
+    </header>
+
+    <div class="bc-board">
+      <div class="bc-team away"><img class="bc-team-logo" id="ovAwayLogo" alt="" onerror="this.style.display='none'"><b class="ab" id="ovAway">AWY</b><span class="meta" id="ovAwayMeta"></span></div>
+      <div class="bc-score"><span id="ovAwayScore">0</span><i>:</i><span id="ovHomeScore">0</span></div>
+      <div class="bc-team home"><img class="bc-team-logo" id="ovHomeLogo" alt="" onerror="this.style.display='none'"><b class="ab" id="ovHome">HOM</b><span class="meta" id="ovHomeMeta"></span></div>
+    </div>
+
+    <div class="bc-stage">
+      <div class="bc-court-shell">
+        <div class="bc-court" id="ovCourt">
+          <canvas class="bc-canvas" id="ovCanvas" aria-label="3D 转播球场"></canvas>
+          <div class="bc-court-call" id="ovCourtCall"></div>
+          <div class="bc-court-label">DYNASTY ARENA · 3D COURT</div>
+        </div>
+        <div class="bc-champion" id="ovChampion" aria-live="polite">
+          <div class="cup">🏆</div>
+          <div class="bc-champion-kicker" id="ovChampionKicker">本场获胜</div>
+          <b id="ovChampionTeam"></b>
+          <div class="bc-champion-score" id="ovChampionScore"></div>
+          <div class="bc-champion-mvp" id="ovChampionMvp"></div>
+        </div>
+        <div class="bc-possession" id="ovPossessionBar"><span>球权</span><b id="ovPossession">—</b><span class="spacer"></span><span class="bc-live-mini" id="ovLiveMini">● LIVE</span></div>
+      </div>
+
+      <aside class="bc-side ov-side">
+        <div class="card-h"><b>比赛数据</b><span class="spacer"></span>
+          <div class="tabs">
+            <button class="tab on" data-pane="box">技术统计</button>
+            <button class="tab" data-pane="q">分节</button>
+          </div>
+        </div>
+        <div class="pane box-pane on" id="paneBox"></div>
+        <div class="pane" id="paneQ"></div>
+        <div class="ov-foot"><button class="btn ghost" id="ovShareHupu">分享到虎扑</button><button class="btn ghost" id="ovBack">返回联盟</button></div>
+      </aside>
+    </div>
+
+    <div class="bc-lower">
+      <div class="bc-commentary card">
+        <div class="bc-call-head"><span class="bc-live-pip"></span><b>现场解说</b><span class="spacer"></span><span id="ovCallTag">实时</span></div>
+        <div class="bc-now" id="ovCall">比赛开始，双方跳球…</div>
+        <div class="feed bc-feed" id="ovFeed"></div>
+      </div>
+      <div class="bc-controls card">
+        <div class="bc-control-title">播报速度</div>
+        <div class="bc-speed">
+          <button class="chip" data-speed="850">慢</button>
+          <button class="chip on" data-speed="380">正常</button>
+          <button class="chip" data-speed="90">快</button>
+        </div>
+        <div class="bc-actions">
+          <button class="chip bc-pause" id="ovPause">暂停</button>
+          <button class="chip bc-force ad-use" id="ovForceWin">强制获得本场胜利</button>
+          <button class="chip" id="ovSkip">直接结束</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="bc-mobile-exit">
+      <button class="btn bc-continue" id="ovDoneMobile" type="button" hidden>继续</button>
+      <button class="btn ghost" id="ovBackMobile" type="button">返回联盟</button>
+    </div>
+
+    <div class="finishbar" id="finishBar"></div>
+  </div>
+</div>
+
+<!-- 季后赛单场技术统计 -->
+<div class="save-panel hidden" id="poDetailPanel">
+  <div class="save-sheet po-detail-sheet" role="dialog" aria-modal="true" aria-labelledby="poDetailTitle">
+    <header class="save-head">
+      <div>
+        <b id="poDetailTitle">比赛详情</b>
+        <span id="poDetailSub">季后赛 · 单场技术统计</span>
+      </div>
+      <button class="save-close" id="poDetailClose" type="button" aria-label="关闭">×</button>
+    </header>
+    <div class="save-list" id="poDetailBody"></div>
+  </div>
+</div>
+
+<!-- 总决赛 MVP 详情 -->
+<div class="save-panel hidden" id="poMvpPanel">
+  <div class="save-sheet po-mvp-sheet" role="dialog" aria-modal="true" aria-labelledby="poMvpTitle">
+    <header class="save-head">
+      <div>
+        <b id="poMvpTitle">总决赛 MVP</b>
+        <span id="poMvpSub">冠军球队 · 总决赛系列赛</span>
+      </div>
+      <button class="save-close" id="poMvpClose" type="button" aria-label="关闭">×</button>
+    </header>
+    <div class="save-list" id="poMvpBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="save-panel hidden" id="retirePanel">
+  <div class="save-sheet retire-sheet" role="dialog" aria-modal="true" aria-labelledby="retireTitle">
+    <header class="save-head">
+      <div>
+        <b id="retireTitle">退役流程</b>
+        <span id="retireSub">赛季结束 · 退役确认</span>
+      </div>
+      <button class="save-close" id="retireClose" type="button" aria-label="关闭退役流程">×</button>
+    </header>
+    <div class="save-list" id="retireList"></div>
+    <footer class="save-panel-foot retire-panel-foot">
+      <span class="mini" id="retireFootNote">同意退役的球员会在流程完成后离队；不同意则留队继续征战。42 岁默认强制退役，本队球员点「不同意（留队）」即可保留；38 岁以上且能力值低于 74 的球员有 80% 概率申请退役。</span>
+      <button class="btn" id="retireFinish" type="button">完成退役流程</button>
+    </footer>
+  </div>
+</div>
+
+<div class="save-panel hidden" id="tradeAiPanel">
+  <div class="save-sheet trade-tip-sheet" role="dialog" aria-modal="true" aria-labelledby="tradeAiTitle">
+    <header class="save-head">
+      <div>
+        <b id="tradeAiTitle">AI 交易提示</b>
+        <span>接受线、位置需求与估值规则</span>
+      </div>
+      <button class="save-close" id="tradeAiClose" type="button" aria-label="关闭">×</button>
+    </header>
+    <div class="save-list" id="tradeAiBody"></div>
+  </div>
+</div>
+
+<div class="save-panel hidden" id="tradeFinderPanel">
+  <div class="save-sheet trade-finder-sheet" role="dialog" aria-modal="true" aria-labelledby="tradeFinderTitle">
+    <header class="save-head">
+      <div>
+        <b id="tradeFinderTitle">交易搜索器</b>
+        <span>全联盟报价 · 选目标、筛条件，再一键套用</span>
+      </div>
+      <button class="save-close" id="tradeFinderClose" type="button" aria-label="关闭">×</button>
+    </header>
+    <div class="save-list trade-finder-body">
+      <div class="tf-mode" id="tfMode">
+        <button class="chip sel" data-tfmode="acquire" type="button">我要找目标</button>
+        <button class="chip" data-tfmode="outgoing" type="button">我要送走本队球员</button>
+        <span class="mini" id="tfModeHint"></span>
+      </div>
+      <div class="tf-filters">
+        <label><span id="tfTeamLabel">目标球队</span><select class="sel" id="tfTeam"></select></label>
+        <label><span>位置</span><select class="sel" id="tfPos">
+          <option value="ALL">全部位置</option>
+          <option value="PG">PG 控卫</option>
+          <option value="SG">SG 分卫</option>
+          <option value="SF">SF 小前</option>
+          <option value="PF">PF 大前</option>
+          <option value="C">C 中锋</option>
+        </select></label>
+        <label><span>最低评分</span><select class="sel" id="tfMin">
+          <option value="70">70+</option>
+          <option value="75" selected>75+</option>
+          <option value="80">80+</option>
+          <option value="85">85+</option>
+          <option value="90">90+</option>
+        </select></label>
+        <label><span>最大年龄</span><select class="sel" id="tfAge">
+          <option value="0">不限</option>
+          <option value="23">23 岁以下</option>
+          <option value="26">26 岁以下</option>
+          <option value="29">29 岁以下</option>
+          <option value="32">32 岁以下</option>
+        </select></label>
+        <label class="tf-wide"><span id="tfTargetLabel">搜索目标</span><select class="sel" id="tfTarget"></select></label>
+        <label><span>姓名筛选</span><input class="sel" id="tfQuery" type="search" placeholder="输入球员名/球队"></label>
+        <button class="btn tf-search" id="tfSearchBtn" type="button">搜索报价</button>
+      </div>
+      <div class="tf-hint" id="tfHint">选择条件后搜索；结果不会直接修改存档。</div>
+      <div id="tfResults"></div>
+    </div>
+  </div>
+</div>
+
+<div class="save-panel hidden" id="aiOfferPanel">
+  <div class="save-sheet trade-tip-sheet" role="dialog" aria-modal="true" aria-labelledby="aiOfferTitle">
+    <header class="save-head">
+      <div>
+        <b id="aiOfferTitle">AI 交易申请</b>
+        <span>对方发来的报价 · 谈判窗口</span>
+      </div>
+      <button class="save-close" id="aiOfferClose" type="button" aria-label="关闭">×</button>
+    </header>
+    <div class="save-list" id="aiOfferBody"></div>
+  </div>
+</div>
+
+<div class="save-panel hidden" id="deadlinePanel">
+  <div class="save-sheet trade-tip-sheet" role="dialog" aria-modal="true" aria-labelledby="deadlineTitle">
+    <header class="save-head">
+      <div>
+        <b id="deadlineTitle">交易截止日</b>
+        <span>本赛季交易窗口即将关闭</span>
+      </div>
+      <button class="save-close" id="deadlineClose" type="button" aria-label="关闭">×</button>
+    </header>
+    <div class="save-list" id="deadlineBody"></div>
+  </div>
+</div>
+
+<!-- 自由球员谈判窗口 -->
+<div class="save-panel hidden" id="faNegotiatePanel">
+  <div class="save-sheet fa-nego-sheet" role="dialog" aria-modal="true" aria-labelledby="faNegoTitle">
+    <header class="save-head">
+      <div>
+        <b id="faNegoTitle">自由球员谈判</b>
+        <span>参考续约窗口：看要价、薪资空间、角色与球员态度，再正式报价</span>
+      </div>
+      <button class="save-close" id="faNegoClose" type="button" aria-label="关闭">×</button>
+    </header>
+    <div class="save-list fa-nego-body" id="faNegoBody"></div>
+    <div class="fa-nego-foot" id="faNegoFoot"></div>
+  </div>
+</div>
+
+<!-- 球员详情弹窗（报价 / 交易等场景点击球员查看） -->
+<div class="save-panel hidden" id="playerDetailPanel">
+  <div class="save-sheet trade-tip-sheet" role="dialog" aria-modal="true" aria-labelledby="playerDetailTitle">
+    <header class="save-head">
+      <div>
+        <b id="playerDetailTitle">球员详情</b>
+        <span id="playerDetailSub"></span>
+      </div>
+      <button class="save-close" id="playerDetailClose" type="button" aria-label="关闭">×</button>
+    </header>
+    <div class="save-list" id="playerDetailBody"></div>
+  </div>
+</div>
+
+<!-- 游戏内保存槽位 -->
+<div class="save-panel hidden" id="saveSlotPanel">
+  <div class="save-sheet" role="dialog" aria-modal="true" aria-labelledby="saveSlotTitle">
+    <header class="save-head">
+      <div>
+        <b id="saveSlotTitle">保存游戏</b>
+        <span id="saveSlotSub">选择一个存档槽位保存当前进度</span>
+      </div>
+      <button class="save-close" id="btnCloseSaveSlot" aria-label="关闭保存面板">×</button>
+    </header>
+    <div class="save-list" id="saveSlotList"></div>
+    <div class="cloud-save" data-cloud-card>
+      <div class="cloud-save-main">
+        <b>云存档</b>
+        <span data-cloud-state>正在检查云端存档…</span>
+        <small data-cloud-meta>登录虎扑 App 后可跨设备恢复</small>
+      </div>
+      <div class="cloud-save-actions">
+        <button type="button" data-cloud-action="restore" disabled>云端恢复</button>
+        <button type="button" data-cloud-action="upload" disabled>上传当前</button>
+      </div>
+    </div>
+    <footer class="save-panel-foot save-slot-foot">
+      <div class="save-auto">
+        <label><input type="checkbox" id="autoSaveOnClose"> 关闭游戏时自动保存回原槽位</label>
+        <button class="save-now" id="btnSaveCurrent">保存到当前槽</button>
+        <button class="save-new" id="btnSaveNewSlot">＋ 新建存档槽</button>
+      </div>
+      <span>每个槽位独立保存并自动压缩，不会覆盖其他存档</span>
+    </footer>
+  </div>
+</div>
+
+<!-- 虎扑社区：发帖分享 / 回复活动帖 -->
+<div class="save-panel hidden" id="hupuPanel">
+  <div class="save-sheet hupu-sheet" role="dialog" aria-modal="true" aria-labelledby="hupuTitle">
+    <header class="save-head">
+      <div>
+        <b id="hupuTitle">虎扑社区</b>
+        <span id="hupuSub">发帖分享王朝 · 回复活动帖</span>
+      </div>
+      <button class="save-close" id="hupuClose" aria-label="关闭社区面板">×</button>
+    </header>
+    <div class="hupu-body">
+      <div class="hupu-card">
+        <b>发帖分享</b>
+        <p>把当前王朝的战绩发到虎扑。帖子会先在虎扑编辑器中打开并由你确认发布。</p>
+        <button type="button" class="hupu-primary" id="hupuPostBtn">发帖分享当前王朝</button>
+      </div>
+      <div class="hupu-card">
+        <b>回复活动帖</b>
+        <p>粘贴虎扑帖子链接或 ID，提交后直接在社区帖子下回复。</p>
+        <input type="text" class="hupu-field" id="hupuTid" placeholder="帖子链接或 ID，例如 640720803">
+        <textarea class="hupu-field" id="hupuReply" rows="3" placeholder="写点什么，和 JRs 聊聊这轮系列赛…"></textarea>
+        <button type="button" class="hupu-primary" id="hupuReplyBtn">提交回复</button>
+      </div>
+      <div class="hupu-note" id="hupuNote"><b>提示：</b>发帖与回帖仅在虎扑 App 内可用；发帖会打开虎扑编辑器，最终由你确认发布。</div>
+    </div>
+  </div>
+</div>
+
+<!-- 应用内确认框：竖屏 WebView 不依赖原生 confirm -->
+<div class="save-panel confirm-panel hidden" id="confirmPanel">
+  <div class="save-sheet confirm-sheet" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+    <div class="confirm-mark" id="confirmMark" aria-hidden="true">!</div>
+    <h3 id="confirmTitle">确认操作</h3>
+    <p id="confirmMessage"></p>
+    <div class="confirm-actions">
+      <button class="btn ghost" id="confirmCancel" type="button">取消</button>
+      <button class="btn confirm-danger" id="confirmOk" type="button">确认</button>
+    </div>
+  </div>
+</div>
+
+<script src="data.js?v=20261204-pos1" defer></script>
+<script src="data/free-agents.js?v=20261129-fa3" defer></script>
+<script src="player-potential.js?v=20261129-retire1" defer></script>
+<script src="roster_2k27.js" defer></script>
+<script src="draft-classes.js" defer></script>
+<script src="data/salary-data.js?v=20261130-sal2" defer></script>
+<script src="front-office/era-rosters.js?v=20261130-txt1" defer></script>
+<script src="front-office/player-ages.js?v=20261128-ages2" defer></script>
+<script src="badges.js?v=20261129-bc3d2" defer></script>
+  <script src="ad-gate.js?v=20261204-ads2" defer></script>
+  <script src="vatask.js?v=20261204-vt2" defer></script>
+<script src="engine.js?v=20261130-rot1" defer></script>
+<script src="lz-string.min.js?v=20261129-save1" defer></script>
+<script src="player-names.js?v=20261204-zh8" defer></script>
+<script src="league.js?v=20261204-zh8" defer></script>
+<script src="bc3d.js?v=20261129-bc3d2" defer></script>
+<script src="front-office/office-model.js?v=20261204-pick1" defer></script>
+<script src="front-office/office-league-bridge.js?v=20261204-zh8" defer></script>
+<script src="front-office/player-photos.js?v=20261128-rz14" defer></script>
+<script src="front-office/era-player-photos.js?v=20261128-rz14" defer></script>
+<script src="photos/teams.js" defer></script>
+<script src="photos/player-sprites.js" defer></script>
+<script src="front-office/office-league-ui.js?v=20261204-office13" defer></script>
+<script src="app.js?v=20261204-zh8" defer></script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+

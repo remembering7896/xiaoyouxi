@@ -1,0 +1,8 @@
+<svg width="160" height="160" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="André Bernard">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#12306b"/><stop offset=".55" stop-color="#e8eefc"/><stop offset="1" stop-color="#08152f"/></linearGradient><radialGradient id="v" cx=".5" cy=".36" r=".75"><stop offset="0" stop-color="#ffffff" stop-opacity=".22"/><stop offset="1" stop-color="#000000" stop-opacity=".25"/></radialGradient></defs>
+<rect width="160" height="160" rx="18" fill="url(#g)"/><rect width="160" height="160" rx="18" fill="url(#v)"/>
+<circle cx="80" cy="76" r="46" fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width="1.5"/>
+<path d="M35 118c10-18 25-27 45-27s35 9 45 27" fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-width="10" stroke-linecap="round"/>
+<text x="80" y="88" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="46" font-weight="800" fill="#ffffff" stroke="#000000" stroke-opacity=".22" stroke-width="2" paint-order="stroke">AB</text>
+<text x="80" y="137" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" letter-spacing="1.6" fill="#ffffff" fill-opacity=".9">FR · #93</text>
+</svg>

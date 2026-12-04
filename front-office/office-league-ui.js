@@ -62,8 +62,8 @@
     { id: 'contracts', label: '合约与我的员工', icon: '✎' },
     { id: 'gm', label: '总经理', icon: '★' },
     { id: 'finance', label: '财务', icon: '▥' },
-    { id: 'relocation', label: '球队搬迁', icon: '⌖' },
-    { id: 'rules', label: '联盟变更', icon: '⚖' }
+    { id: 'coach', label: '执教', icon: '◈', view: 'vCoach' },
+    { id: 'train', label: '训练', icon: '▲', view: 'vTrain' }
   ];
 
   var TEAM_COLORS = {
@@ -119,6 +119,8 @@
 
   function initials(name) {
     var s = String(name || '?').trim();
+    if (s.indexOf('·') >= 0) return s.split('·').map(function (x) { return x.charAt(0); }).join('').slice(0, 2).toUpperCase();
+    if (/[\u4e00-\u9fff]/.test(s)) return s.slice(0, 2);
     var parts = s.split(/\s+/);
     if (parts.length >= 2) return (parts[0].charAt(0) + parts[1].charAt(0)).toUpperCase();
     return s.slice(0, 2).toUpperCase();
@@ -142,13 +144,31 @@
 
   function playerPhotoSrc(p) {
     if (!p) return '';
-    var blocked = ERA_PHOTO_BLOCK[eraKey] && ERA_PHOTO_BLOCK[eraKey][p.n];
+    var key = p.en || p.n || '';
+    var blocked = ERA_PHOTO_BLOCK[eraKey] && ERA_PHOTO_BLOCK[eraKey][key];
     if (blocked) return '';
     var eraPhotos = window.ERA_PLAYER_PHOTOS && window.ERA_PLAYER_PHOTOS[eraKey];
     var src = '';
-    if (eraKey !== 'modern2026' && eraPhotos && eraPhotos[p.n]) src = eraPhotos[p.n];
-    else src = (window.PLAYER_PHOTOS && window.PLAYER_PHOTOS[p.n]) || (eraPhotos && eraPhotos[p.n]) || '';
+    if (eraKey !== 'modern2026' && eraPhotos && eraPhotos[key]) src = eraPhotos[key];
+    else src = (window.PLAYER_PHOTOS && window.PLAYER_PHOTOS[key]) || (eraPhotos && eraPhotos[key]) || '';
     return assetUrl(src);
+  }
+  function playerPhotoFrame(p) {
+    var src = playerPhotoSrc(p);
+    var key = String(src || '').replace(/^\.\.\//, '');
+    return window.PLAYER_PHOTO_SPRITES && window.PLAYER_PHOTO_SPRITES[key] || null;
+  }
+  function playerPhotoMarkup(p, cls) {
+    var sp = playerPhotoFrame(p);
+    if (sp) {
+      var left = (-sp.x / sp.sw * 100).toFixed(3) + '%';
+      var top = (-sp.y / sp.sh * 100).toFixed(3) + '%';
+      var width = (sp.sw / sp.cw * 100).toFixed(3) + '%';
+      return '<span class="' + cls + ' sprite-photo" role="img" aria-label="' + esc(p.n || '') + '">' +
+        '<img src="' + esc(assetUrl(sp.s)) + '" alt="" style="left:0;top:0;width:' + width + ';height:auto;transform:translate(' + left + ',' + top + ')" loading="lazy" decoding="async"></span>';
+    }
+    var src = playerPhotoSrc(p);
+    return src ? '<img class="' + cls + '" src="' + esc(src) + '" alt="" loading="lazy" decoding="async">' : '';
   }
   function pageMeta(id) {
     for (var i = 0; i < PAGES.length; i++) if (PAGES[i].id === id) return PAGES[i];
@@ -966,7 +986,7 @@
       '<div class="fo27-edit-hero">' +
         '<div class="fo27-edit-photo">' + teamLogoBadge(abbr, 'fo27-edit-crest') +
           '<div class="fo27-edit-avatar"><span class="fo27-edit-initials">' + esc(initials(p.n)) + '</span>' +
-            (photo ? '<img src="' + esc(photo) + '" alt="" onload="var m=this.parentNode.querySelector(\'.fo27-edit-initials\');if(m)m.style.display=\'none\'" onerror="this.style.display=\'none\'">' : '') +
+            (photo ? playerPhotoMarkup(p, 'fo27-edit-photo-img') : '') +
           '</div>' +
         '</div>' +
         '<div class="fo27-edit-info">' +
@@ -1023,9 +1043,26 @@
       ui.page = ctx.opts.initialPage;
       delete ctx.opts.initialPage;
     }
+    if (!PAGES.some(function (p) { return p.id === ui.page; })) ui.page = 'roster';
+    var prevPage = ui._lastRenderPage;
+    var prevWinY = window.scrollY || 0;
+    var prevBoxY = container.scrollTop || 0;
     const shellFrag = document.createRange().createContextualFragment(shell());
     container.replaceChildren(shellFrag);
     bind(container);
+    // 同一页签内的按钮/编辑操作只重绘内容，不应把页面拽回顶部；
+    // 真正切换页签时才回到顶部。
+    if (prevPage && prevPage === ui.page) {
+      requestAnimationFrame(function () {
+        try { window.scrollTo(0, prevWinY); } catch (e) { /* ignore */ }
+        try { container.scrollTop = prevBoxY; } catch (e2) { /* ignore */ }
+      });
+    } else if (prevPage && prevPage !== ui.page) {
+      requestAnimationFrame(function () {
+        try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
+      });
+    }
+    ui._lastRenderPage = ui.page;
     if (ui.page === 'classic' && ctx.opts.mountClassic) {
       var classicHost = container.querySelector('[data-fo27-classic]');
       if (classicHost) ctx.opts.mountClassic(classicHost);
@@ -1052,7 +1089,6 @@
     var t = fo.teams.filter(function (x) { return x.abbr === fo.userTeam; })[0];
     var roster = FO.rosterOf(fo, fo.userTeam);
     var extendable = roster.filter(function (p) { return FO.extensionEligible(p, fo); }).length;
-    var pending = (fo.rules.proposals || []).filter(function (p) { return p.status === 'pending'; }).length;
     var hints = {
       roster: roster.length + ' 人',
       classic: '资金',
@@ -1060,8 +1096,8 @@
       contracts: extendable + ' 人',
       gm: 'Lv ' + fo.gm.level,
       finance: '税',
-      relocation: '市场',
-      rules: pending + ' 待投'
+      coach: '战术',
+      train: '成长'
     };
     var menu = PAGES.map(function (p, i) {
       return '<button type="button" class="' + (ui.page === p.id ? 'on' : '') + '" data-fo27-page="' + p.id + '">' +
@@ -1113,8 +1149,6 @@
       case 'contracts': return pageContracts();
       case 'gm': return pageGM();
       case 'finance': return pageFinance();
-      case 'relocation': return pageRelocation();
-      case 'rules': return pageRules();
       default: return pageRoster();
     }
   }
@@ -1172,7 +1206,7 @@
     var teamFull = team ? (team.city + team.name) : ui.rosterTeam;
     var record = team ? (team.wins + '-' + team.losses) : (fo.record.wins + '-' + fo.record.losses);
     var tab = ui.rosterTab || 'list';
-    var tabs = [['list', '查看名单'], ['detail', '详情'], ['tendency', '倾向'], ['badges', '徽章'], ['roster', '球员名单']];
+    var tabs = [['list', '查看名单'], ['data', '球员数据'], ['detail', '详情'], ['tendency', '倾向'], ['badges', '徽章'], ['roster', '球员名单']];
     var tabHtml = tabs.map(function (x) {
       return '<button type="button" class="fo27-rz-tab' + (tab === x[0] ? ' on' : '') + '" data-fo27-roster-tab="' + x[0] + '">' + x[1] + '</button>';
     }).join('');
@@ -1181,11 +1215,12 @@
     if (!p) {
       content = '<div class="fo27-rz-empty">该位置没有球员，使用上方位置筛选切换。</div>';
     } else if (tab === 'detail') content = rosterDetail(p);
+    else if (tab === 'data') content = rosterDataTable(roster, p);
     else if (tab === 'tendency') content = rosterTendency(p);
     else if (tab === 'badges') content = rosterBadges(p);
     else if (tab === 'roster') content = rosterDepth(fullRoster, p);
     else content = rosterTable(roster, p) + rosterTicker();
-    var listBar = tab === 'list' ? rosterFilterBar(roster.length, fullRoster.length) : '';
+    var listBar = (tab === 'list' || tab === 'data') ? rosterFilterBar(roster.length, fullRoster.length) : '';
 
     var metaHtml = isMine
       ? '<div class="fo27-rz-teammeta">' +
@@ -1225,7 +1260,7 @@
         '<div class="fo27-rz-portrait">' +
           '<div class="fo27-rz-avatar">' +
             '<span class="fo27-rz-initials">' + esc(initials(p.n)) + '</span>' +
-            (photo ? '<img class="fo27-rz-photo" src="' + esc(photo) + '" alt="" onload="var m=this.parentNode.querySelector(\'.fo27-rz-initials\');if(m)m.style.display=\'none\'" onerror="this.style.display=\'none\'">' : '') +
+            (photo ? playerPhotoMarkup(p, 'fo27-rz-photo') : '') +
           '</div>' +
           '<span class="fo27-rz-posbadge">' + esc(pos) + '</span>' +
         '</div>' +
@@ -1267,6 +1302,45 @@
     }).join('');
     return '<div class="fo27-rz-scrollhint">左右滑动查看完整评级</div>' +
       '<div class="fo27-rz-table-wrap"><table class="fo27-rz-table">' + head + '<tbody>' + rows + '</tbody></table></div>';
+  }
+
+  function rosterDataTable(roster, p) {
+    var hasState = !!(ctx.S && ctx.S.players);
+    var anyGames = hasState && roster.some(function (x) {
+      var row = ctx.S.players[x.n];
+      return !!(row && (Number(row.gp) || 0) > 0);
+    });
+    var rows = roster.map(function (x) {
+      var s = hasState ? (ctx.S.players[x.n] || null) : null;
+      var gp = s ? (Number(s.gp) || 0) : 0;
+      var avg = function (key) { return gp ? ((Number(s && s[key]) || 0) / gp).toFixed(1) : '—'; };
+      var pctCell = function (made, att) {
+        var a = s ? (Number(s[att]) || 0) : 0;
+        return gp && a ? pct((Number(s[made]) || 0) / a) : '—';
+      };
+      return '<tr class="' + (p && x.n === p.n ? 'on' : '') + '" data-fo27-player="' + esc(x.n) + '">' +
+        '<td class="l fo27-rz-namecell">' + esc(x.n) + '</td>' +
+        '<td class="l fo27-rz-pos">' + esc(posText(x)) + '</td>' +
+        '<td>' + (s ? gp : '—') + '</td>' +
+        '<td>' + avg('min') + '</td>' +
+        '<td class="fo27-rz-data-hot">' + avg('pts') + '</td>' +
+        '<td>' + avg('reb') + '</td>' +
+        '<td>' + avg('ast') + '</td>' +
+        '<td>' + avg('stl') + '</td>' +
+        '<td>' + avg('blk') + '</td>' +
+        '<td>' + avg('to') + '</td>' +
+        '<td>' + pctCell('fgm', 'fga') + '</td>' +
+        '<td>' + pctCell('tpm', 'tpa') + '</td>' +
+        '<td>' + pctCell('ftm', 'fta') + '</td>' +
+      '</tr>';
+    }).join('');
+    var head = '<thead><tr><th class="l">球员</th><th class="l">位置</th><th>场次</th><th>分钟</th>' +
+      '<th>得分</th><th>篮板</th><th>助攻</th><th>抢断</th><th>盖帽</th><th>失误</th>' +
+      '<th>投篮%</th><th>三分%</th><th>罚球%</th></tr></thead>';
+    return '<div class="fo27-rz-scrollhint">左右滑动查看完整数据 · 赛季场均</div>' +
+      (hasState ? (anyGames ? '' : '<div class="fo27-rz-data-note">赛季尚未开始，完成比赛后这里会显示球员场均数据。</div>') +
+        '<div class="fo27-rz-table-wrap"><table class="fo27-rz-table fo27-rz-data-table">' + head + '<tbody>' + rows + '</tbody></table></div>'
+        : '<div class="fo27-rz-empty">赛季数据尚未生成，开始比赛后这里会显示球员场均数据。</div>');
   }
 
   function rosterTicker() {
@@ -1937,6 +2011,12 @@
   function bind(container) {
     container.querySelectorAll('[data-fo27-page]').forEach(function (b) {
       b.onclick = function () {
+        var target = pageMeta(b.dataset.fo27Page);
+        if (target && target.view) {
+          if (root.__NBA_NAV__ && typeof root.__NBA_NAV__.go === 'function') root.__NBA_NAV__.go(target.view);
+          else if (root.toast) root.toast('页面导航未加载');
+          return;
+        }
         ui.page = b.dataset.fo27Page;
         ui.editPlayer = null;
         render(container, ctx.S, ctx.opts);
