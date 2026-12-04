@@ -475,7 +475,7 @@
   .bc-score{display:flex;align-items:center;gap:10px;font-size:42px;line-height:1;font-weight:900;color:#f5fbff;font-variant-numeric:tabular-nums;letter-spacing:.02em;text-shadow:0 0 24px rgba(143,237,226,.12)}
   .bc-score i{font-style:normal;font-size:24px;color:#6c8588;font-weight:500}
   .bc-score.flash{animation:bcScoreFlash .55s ease-out}
-  .bc-stage{display:grid;grid-template-columns:minmax(0,1fr) 306px;gap:10px;min-height:0;min-width:0}
+  .bc-stage{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:10px;min-height:0;min-width:0}
   .bc-court-shell{position:relative;min-height:0;min-width:0;overflow:hidden;border:1px solid rgba(201,224,210,.26);border-radius:17px;background:#080e12;box-shadow:0 16px 48px rgba(0,0,0,.46),inset 0 0 0 1px rgba(255,255,255,.035)}
   .bc-court{position:absolute;inset:0;overflow:hidden;background:#050a0f;transform:none}
   .bc-court:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,transparent 28%,rgba(0,0,0,.28) 100%),linear-gradient(180deg,rgba(0,0,0,.04),transparent 24%,rgba(0,0,0,.16));box-shadow:inset 0 0 60px rgba(0,0,0,.45)}
@@ -490,11 +490,16 @@
   .bc-markings .bc-fill{fill:rgba(255,255,255,.065);stroke:none}
   .bc-markings .bc-hoop{fill:none;stroke:#ffbf65;stroke-width:4;filter:drop-shadow(0 0 5px rgba(255,191,101,.5))}
   .bc-court-label{position:absolute;right:14px;top:12px;z-index:9;font-size:8.5px;letter-spacing:.18em;color:rgba(255,255,255,.56);text-shadow:0 1px 2px rgba(0,0,0,.5)}
-  .bc-champion{position:absolute;left:50%;top:50%;z-index:24;display:none;flex-direction:column;align-items:center;justify-content:center;transform:translate(-50%,-50%) scale(.86);pointer-events:none;text-align:center;color:#fff6d8;text-shadow:0 3px 18px rgba(0,0,0,.72);opacity:0;transition:opacity .25s ease,transform .25s ease}
+  .bc-champion{position:absolute;left:50%;top:50%;z-index:24;display:none;flex-direction:column;align-items:center;justify-content:center;width:min(440px,88%);padding:18px 26px 16px;transform:translate(-50%,-50%) scale(.86);pointer-events:none;text-align:center;color:#fff6d8;text-shadow:0 3px 18px rgba(0,0,0,.72);opacity:0;border:1px solid rgba(255,209,102,.38);border-radius:18px;background:linear-gradient(180deg,rgba(12,22,28,.94),rgba(5,12,16,.95));box-shadow:0 20px 60px rgba(0,0,0,.62),inset 0 0 0 1px rgba(255,255,255,.035);backdrop-filter:blur(9px);transition:opacity .25s ease,transform .25s ease}
   .bc-champion.on{display:flex;opacity:1;transform:translate(-50%,-50%) scale(1)}
-  .bc-champion .cup{font-size:78px;line-height:1;filter:drop-shadow(0 0 22px rgba(255,207,92,.68));animation:bcChampPop .55s ease-out}
-  .bc-champion b{margin-top:5px;font-size:18px;font-weight:900;letter-spacing:.02em;color:#ffe4a0}
-  .bc-champion small{margin-top:2px;font-size:9px;letter-spacing:.2em;color:#f5dfaa}
+  .bc-champion .cup{font-size:58px;line-height:1;margin-bottom:2px;filter:drop-shadow(0 0 22px rgba(255,207,92,.68));animation:bcChampPop .55s ease-out}
+  .bc-champion-kicker{font-size:9px;line-height:1;letter-spacing:.24em;color:#9cc8bc;text-transform:uppercase;margin:4px 0 5px}
+  .bc-champion b{font-size:20px;font-weight:900;letter-spacing:.02em;color:#ffe4a0;line-height:1.2}
+  .bc-champion-score{margin-top:5px;font-size:10.5px;letter-spacing:.08em;color:#b9d1c8;font-variant-numeric:tabular-nums}
+  .bc-champion-mvp{width:100%;margin-top:12px;padding-top:11px;border-top:1px solid rgba(255,215,122,.2);display:flex;flex-direction:column;gap:3px;align-items:center}
+  .bc-champion-mvp span{font-size:8.5px;letter-spacing:.2em;color:#84a89c}
+  .bc-champion-mvp b{font-size:15px;color:#fff4d0;line-height:1.25}
+  .bc-champion-mvp em{font-style:normal;font-size:10.5px;color:#a9c4b9;font-variant-numeric:tabular-nums}
   @keyframes bcChampPop{0%{transform:scale(.55);opacity:0}65%{transform:scale(1.12);opacity:1}100%{transform:scale(1);opacity:1}}
   .bc-players{position:absolute;inset:0;z-index:4;overflow:hidden}
   .bc-player{position:absolute;width:27px;height:27px;border-radius:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 28%,#293a42,#0e171c 72%);border:2px solid var(--tc,#7ee2a8);color:#f4fffc;font-size:8px;font-weight:900;letter-spacing:.02em;box-shadow:0 0 0 4px rgba(0,0,0,.18),0 4px 11px rgba(0,0,0,.35);transition:left .48s cubic-bezier(.2,.75,.25,1),top .48s cubic-bezier(.2,.75,.25,1),box-shadow .2s;z-index:4}
@@ -515,15 +520,15 @@
   .bc-side .card-h b{font-size:11.5px}
   .bc-side .tabs{display:flex;gap:3px}
   .bc-side .tab{font-size:9.5px;padding:4px 6px}
-  .bc-side .pane{flex:1;overflow:auto;padding:5px 9px 9px;display:none}
+  .bc-side .pane{flex:1;min-height:0;overflow:auto;padding:5px 9px 9px;display:none}
   .bc-side .pane.on{display:block}
-  .bc-side .pane table{width:100%;table-layout:fixed;font-size:9.5px}
-  .bc-side .pane th,.bc-side .pane td{padding:3px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .bc-side .pane th:first-child,.bc-side .pane td:first-child{width:33%;text-align:left}
+  .bc-side .pane table{width:100%;table-layout:fixed;font-size:9.8px}
+  .bc-side .pane th,.bc-side .pane td{padding:3px 1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bc-side .pane th:first-child,.bc-side .pane td:first-child{width:26%;text-align:left}
   .bc-side .pane tfoot.tsum{display:none}
   .bc-side .ov-foot{margin-top:auto;padding:7px 9px}
   .bc-side .ov-foot .btn{width:100%;font-size:10px;padding:7px}
-  .bc-lower{display:grid;grid-template-columns:minmax(0,1fr) 306px;gap:10px;min-height:0;min-width:0}
+  .bc-lower{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:10px;min-height:0;min-width:0}
   .bc-commentary{display:flex;flex-direction:column;min-height:0;min-width:0;padding:8px 12px;background:linear-gradient(180deg,#101d24,#0a1218);border:1px solid #233a40;border-radius:14px;overflow:hidden}
   .bc-call-head{display:flex;align-items:center;gap:7px;font-size:9px;color:#7c9997;letter-spacing:.08em}
   .bc-call-head b{font-size:10px;color:#e8f8f3;letter-spacing:.03em}
@@ -547,7 +552,11 @@
   .bc-controls .bc-pause.on{background:#7b2d2d;border-color:#c35b55;color:#ffe1da}
   .bc-controls .bc-force{background:#3a2614;border-color:#8f6231;color:#ffd58f;font-weight:800}
   .bc-controls .bc-force:disabled{opacity:.42;color:#a58b63}
-  .bc .finishbar{position:absolute;left:50%;bottom:176px;transform:translateX(-50%);width:min(720px,calc(100% - 36px));z-index:30;margin:0;padding:10px 14px;display:none;align-items:center;gap:12px;background:linear-gradient(180deg,#1b2631,#101820);border:1px solid #3b504f;border-radius:12px;box-shadow:0 16px 50px rgba(0,0,0,.55)}
+  .bc-mobile-exit{display:none}
+  .bc-mobile-exit .btn{width:100%;padding:10px 14px;font-size:12px;border-radius:10px}
+  .bc-mobile-exit .bc-continue{background:#ffd166;border-color:#ffd166;color:#1b1710;font-weight:800}
+  .bc-mobile-exit [hidden]{display:none!important}
+  .bc .finishbar{position:absolute;left:calc((100% - 380px)/2);bottom:176px;transform:translateX(-50%);width:min(720px,calc(100% - 412px));z-index:30;margin:0;padding:10px 14px;display:none;align-items:center;gap:12px;background:linear-gradient(180deg,#1b2631,#101820);border:1px solid #3b504f;border-radius:12px;box-shadow:0 16px 50px rgba(0,0,0,.55)}
   .bc .finishbar .cup{font-size:22px;flex:0 0 auto}
   .bc .finishbar .who{flex:1;min-width:0;font-size:11.5px;line-height:1.55;color:#b7c9c4}
   .bc .finishbar .who b{color:#ffd77a}
@@ -557,40 +566,40 @@
   @keyframes bcPulse{0%,100%{opacity:1}50%{opacity:.38}}
   @keyframes bcScoreFlash{0%{color:#fff;text-shadow:0 0 0 rgba(255,215,122,0)}35%{color:#ffe29a;text-shadow:0 0 26px rgba(255,209,105,.85)}100%{color:#f5fbff;text-shadow:0 0 24px rgba(143,237,226,.12)}}
   @keyframes bcShotRipple{0%{box-shadow:0 0 0 0 var(--shot,#ffdf8a);opacity:1}100%{box-shadow:0 0 0 26px transparent;opacity:0}}
-  @media(max-width:1100px){.bc-stage{grid-template-columns:minmax(0,1fr) 270px}.bc-lower{grid-template-columns:minmax(0,1fr) 270px}.bc-team .ab{font-size:24px}.bc-team-logo{width:30px;height:30px}.bc-score{font-size:36px}.bc-champion .cup{font-size:64px}}
+  @media(max-width:1100px){.bc-stage{grid-template-columns:minmax(0,1fr) 370px}.bc-lower{grid-template-columns:minmax(0,1fr) 370px}.bc-team .ab{font-size:24px}.bc-team-logo{width:30px;height:30px}.bc-score{font-size:36px}.bc-champion .cup{font-size:64px}}
   @media(max-width:900px){
-    .ov{padding:8px;overflow:auto}
-    .bc-arena{height:auto;display:block;min-height:100%}
+    .ov{padding:8px 8px calc(8px + env(safe-area-inset-bottom));overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch}
+    .bc-arena{height:auto;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:visible}
+    .bc-top,.bc-board{flex:0 0 auto}
     .bc-top{min-height:34px}
     .bc-venue{display:none}
     .bc-brand b{font-size:12px}.bc-brand em{font-size:9px}
     .bc-board{padding:8px 13px;gap:8px}.bc-team .ab{font-size:22px}.bc-team-logo{width:28px;height:28px}.bc-team .meta{font-size:8px}.bc-score{font-size:34px}.bc-score i{font-size:20px}
-    .bc-stage{display:block}
-    .bc-court-shell{height:300px;margin-top:8px}
-    .bc-side{height:255px;margin-top:8px}
-    .bc-lower{display:block;margin-top:8px}
-    .bc-commentary{min-height:140px}
-    .bc-controls{margin-top:8px;flex-direction:row;align-items:center;flex-wrap:wrap;gap:7px}
+    .bc-stage,.bc-lower{display:contents}
+    .bc-court-shell{height:clamp(250px,34vh,320px);margin:0;flex:0 0 auto;order:1}
+    .bc-commentary{height:clamp(210px,27vh,260px);min-height:210px;flex:0 0 auto;order:2}
+    .bc-side{height:clamp(285px,36vh,340px);min-height:285px;max-height:340px;margin:0;flex:0 0 auto;order:3}
+    .bc-controls{position:static;margin:0;flex:0 0 auto;flex-direction:row;align-items:center;flex-wrap:wrap;gap:7px;order:4}
     .bc-control-title{width:100%;margin-bottom:-2px}
-    .bc .finishbar{position:fixed;left:12px;right:12px;bottom:12px;transform:none;width:auto;margin:0;z-index:80}
+    .bc-side .ov-foot{display:none}
+    .bc-mobile-exit{display:flex;flex-direction:column;gap:6px;margin:0;flex:0 0 auto;order:5}
+    .bc .finishbar{display:none!important}
   }
   @media(max-width:520px){
     .bc-top{gap:7px}.bc-brand em{display:inline;font-size:8px;letter-spacing:.08em}.bc-clock{padding:3px 6px}.bc-clock b{font-size:12px}
     .bc-board{padding:7px 9px;gap:6px;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.bc-team{gap:6px}.bc-team .ab{font-size:19px}.bc-team-logo{width:24px;height:24px}.bc-team .meta{display:none}.bc-score{gap:5px;font-size:28px}.bc-score i{font-size:16px}
-    .bc-champion .cup{font-size:52px}.bc-champion b{font-size:14px}.bc-champion small{font-size:8px}
-    .bc-court-shell{height:245px}.bc-court{transform:none}.bc-court-label{display:none}.bc-player{width:23px;height:23px;font-size:7px}.bc-player small{top:25px;font-size:7px;max-width:54px}
-    .bc-side{height:235px}.bc-lower{margin-top:7px}.bc-now{font-size:12px}.bc-controls .chip{flex:1 1 auto}
-    .ov{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
-    .bc-controls.card{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:74;max-width:414px;margin:0 auto;border-radius:14px;background:linear-gradient(180deg,#101d24,#0a1218);box-shadow:0 -12px 30px rgba(0,0,0,.6)}
-    .bc .finishbar{gap:8px;padding:8px 10px}.bc .finishbar .cup{font-size:18px}.bc .finishbar .who{font-size:10.5px;line-height:1.45}.bc .finishbar .btn{padding:7px 12px;font-size:11px}
+    .bc-champion{width:calc(100% - 28px);max-width:340px;padding:14px 18px 13px;border-radius:15px}.bc-champion .cup{font-size:44px}.bc-champion b{font-size:17px}.bc-champion-kicker{font-size:8px}.bc-champion-score{font-size:10px}.bc-champion-mvp{margin-top:9px;padding-top:9px}.bc-champion-mvp b{font-size:14px}.bc-champion-mvp em{font-size:10px}
+    .bc-court-shell{height:clamp(240px,32vh,300px)}.bc-court{transform:none}.bc-court-label{display:none}.bc-player{width:23px;height:23px;font-size:7px}.bc-player small{top:25px;font-size:7px;max-width:54px}
+    .bc-side{min-height:280px}.bc-side .card-h{padding:10px 12px}.bc-side .card-h b{font-size:13px}.bc-side .tab{font-size:10.5px;padding:5px 8px}.bc-side .pane{padding:7px 8px 9px}.bc-side .pane table{font-size:9.8px;letter-spacing:-.2px}.bc-side .pane th,.bc-side .pane td{padding:4px 1px}.bc-side .pane th:first-child,.bc-side .pane td:first-child{width:26%}
+    .bc-commentary{height:clamp(205px,26vh,245px);min-height:205px;padding:9px 11px}.bc-now{font-size:13.5px;white-space:normal;line-height:1.45;min-height:38px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.bc-feed{max-height:none}.bc-feed .line{font-size:11.5px;line-height:1.4;align-items:flex-start}.bc-feed .line .tx{white-space:normal}
+    .bc-controls{padding:8px 10px}.bc-control-title{display:none}.bc-controls .chip{flex:1 1 auto}
   }
   @media(max-width:360px){
-    .bc-court-shell{height:205px}
+    .bc-court-shell{height:225px}
     .bc-board{padding:6px 7px;gap:4px}.bc-team{gap:5px}.bc-team .ab{font-size:17px}.bc-team-logo{width:20px;height:20px}.bc-score{gap:3px;font-size:25px}.bc-score i{font-size:15px}
-    .bc-champion .cup{font-size:44px}.bc-champion b{font-size:12px}
-    .bc-side{height:190px}
-    .bc-commentary{min-height:110px;padding:7px 9px}
-    .bc-feed{max-height:58px}
+    .bc-champion{max-width:calc(100% - 22px);padding:12px 14px 11px}.bc-champion .cup{font-size:38px}.bc-champion b{font-size:15px}.bc-champion-mvp b{font-size:13px}
+    .bc-side{min-height:255px}.bc-side .pane table{font-size:9.8px}.bc-side .pane th,.bc-side .pane td{padding:3px 0}.bc-side .pane th:first-child,.bc-side .pane td:first-child{width:27%}
+    .bc-commentary{height:195px;min-height:195px;padding:7px 9px}.bc-now{font-size:12.5px}.bc-feed .line{font-size:10.5px}
     .bc-controls{padding:7px 9px;gap:5px}
     .bc-control-title{display:none}
     .bc-controls .chip{font-size:9.5px;padding:4px 7px}
@@ -2158,7 +2167,13 @@
           <div class="bc-court-call" id="ovCourtCall"></div>
           <div class="bc-court-label">DYNASTY ARENA · 3D COURT</div>
         </div>
-        <div class="bc-champion" id="ovChampion"><div class="cup">🏆</div><b id="ovChampionTeam"></b><small>总冠军</small></div>
+        <div class="bc-champion" id="ovChampion" aria-live="polite">
+          <div class="cup">🏆</div>
+          <div class="bc-champion-kicker" id="ovChampionKicker">本场获胜</div>
+          <b id="ovChampionTeam"></b>
+          <div class="bc-champion-score" id="ovChampionScore"></div>
+          <div class="bc-champion-mvp" id="ovChampionMvp"></div>
+        </div>
         <div class="bc-possession" id="ovPossessionBar"><span>球权</span><b id="ovPossession">—</b><span class="spacer"></span><span class="bc-live-mini" id="ovLiveMini">● LIVE</span></div>
       </div>
 
@@ -2194,6 +2209,11 @@
           <button class="chip" id="ovSkip">直接结束</button>
         </div>
       </div>
+    </div>
+
+    <div class="bc-mobile-exit">
+      <button class="btn bc-continue" id="ovDoneMobile" type="button" hidden>继续</button>
+      <button class="btn ghost" id="ovBackMobile" type="button">返回联盟</button>
     </div>
 
     <div class="finishbar" id="finishBar"></div>
@@ -4419,6 +4439,7 @@
     if(awayLogo){ awayLogo.style.display=''; awayLogo.src=teamLogoSrc(game.a); awayLogo.alt=(S.teams[game.a]||{}).cn||game.a; }
     if(homeLogo){ homeLogo.style.display=''; homeLogo.src=teamLogoSrc(game.h); homeLogo.alt=(S.teams[game.h]||{}).cn||game.h; }
     $('ovChampion').classList.remove('on');
+    $('ov').scrollTop = 0;
     $('ovChampionTeam').textContent = '';
     $('ovAwayMeta').textContent = '客队 · ' + S.teams[game.a].cn;
     $('ovHomeMeta').textContent = '主队 · ' + S.teams[game.h].cn;
@@ -4426,6 +4447,9 @@
     $('ovAwayScore').textContent = '0'; $('ovHomeScore').textContent = '0';
     $('ovQ').textContent = 'Q1'; $('ovClock').textContent = '12:00';
     $('ovFeed').innerHTML = ''; $('finishBar').classList.remove('on'); $('finishBar').innerHTML = '';
+    ['ovChampionKicker','ovChampionTeam','ovChampionScore','ovChampionMvp'].forEach(id=>{ if($(id)) $(id).textContent = ''; });
+    if($('ovChampionKicker')) $('ovChampionKicker').textContent = '本场获胜';
+    if($('ovDoneMobile')) $('ovDoneMobile').hidden = true;
     $('ovCall').textContent = '比赛开始，双方跳球…'; $('ovCallTag').textContent = 'Q1 · LIVE';
     $('ovPossession').textContent = game.h + ' 球权';
     $('ovLiveMini').textContent = '● LIVE';
@@ -4571,21 +4595,21 @@
     const mvp = gameBest(cur.res.box.home, cur.res.box.away, cur.res.score[1], cur.res.score[0]) || all[0] || { n: '—', pts: 0, orb: 0, drb: 0, ast: 0 };
     const champSeries = cur.championship && cur.series && cur.series.done ? cur.series : null;
     const champAbbr = champSeries ? (champSeries.winner || win) : '';
+    const finalAbbr = champAbbr || win;
+    const finalTeam = S.teams[finalAbbr] || {};
     const champBox = $('ovChampion');
-    if(champAbbr){
-      const ct = S.teams[champAbbr] || {};
-      $('ovChampionTeam').textContent = champAbbr + (ct.cn ? ' · ' + ct.cn : '');
-      champBox.classList.add('on');
-    } else {
-      champBox.classList.remove('on');
-      $('ovChampionTeam').textContent = '';
-    }
+    if($('ovChampionKicker')) $('ovChampionKicker').textContent = champAbbr ? '总冠军' : '本场获胜';
+    $('ovChampionTeam').textContent = finalAbbr + (finalTeam.cn ? ' · ' + finalTeam.cn : '');
+    if($('ovChampionScore')) $('ovChampionScore').textContent = `${cur.game.a} ${cur.res.score[0]} : ${cur.res.score[1]} ${cur.game.h}`;
+    if($('ovChampionMvp')) $('ovChampionMvp').innerHTML = `<span>本场最佳</span><b>${esc(mvp.n)}</b><em>${mvp.pts} 分 · ${mvp.orb+mvp.drb} 板 · ${mvp.ast} 助</em>`;
+    champBox.classList.add('on');
+    $('ov').scrollTop = 0;
     const bar = $('finishBar');
-    bar.innerHTML = `<div class="who"><b>${win}</b> 获胜　${cur.game.a} ${cur.res.score[0]} - ${cur.res.score[1]} ${cur.game.h}<br>
-      本场最佳：<b>${mvp.n}</b>　${mvp.pts} 分 ${mvp.orb+mvp.drb} 板 ${mvp.ast} 助</div>
+    bar.innerHTML = `<div class="who">比赛结束　${cur.game.a} ${cur.res.score[0]} - ${cur.res.score[1]} ${cur.game.h}</div>
       <button class="btn" id="ovDone">继续</button>`;
     bar.classList.add('on');
     $('ovDone').onclick = closeGame;
+    if($('ovDoneMobile')) $('ovDoneMobile').hidden = false;
   }
   function closeGame(){
     clearTimeout(timer);
@@ -4593,6 +4617,7 @@
     bcStopRender();
     $('ov').classList.add('hidden');
     $('ovChampion').classList.remove('on');
+    if($('ovDoneMobile')) $('ovDoneMobile').hidden = true;
     const mode = cur ? cur.mode : 'league';
     const day = cur ? cur.day : null;
     cur = null;
@@ -4619,10 +4644,13 @@
     $('ov').classList.toggle('paused', cur.paused);
     if(!cur.paused) play();
   };
-  $('ovBack').onclick = ()=>{
+  const ovBackToLeague = ()=>{
     if(cur && !cur.over) finishGame();
     else closeGame();
   };
+  $('ovBack').onclick = ovBackToLeague;
+  if($('ovBackMobile')) $('ovBackMobile').onclick = ovBackToLeague;
+  if($('ovDoneMobile')) $('ovDoneMobile').onclick = closeGame;
   document.querySelectorAll('.ov-side .tab').forEach(t=>{
     t.onclick = ()=>{
       document.querySelectorAll('.ov-side .tab').forEach(x=>x.classList.remove('on'));
