@@ -128,7 +128,7 @@
     var historical = ERA_TEAM_COLORS[eraKey];
     return (historical && historical[abbr]) || TEAM_COLORS[abbr] || '#555f70';
   }
-  function teamLogoSrc(abbr) { return assetUrl('assets/teams/' + encodeURIComponent(abbr) + '.svg'); }
+  function teamLogoSrc(abbr) { return (window.TEAM_LOGOS && window.TEAM_LOGOS[abbr]) || assetUrl('assets/teams/' + encodeURIComponent(abbr) + '.svg'); }
   function teamLogoBadge(abbr, cls) {
     return '<span class="' + cls + ' fo27-logo" style="--tc:' + teamColor(abbr) + '">' +
       '<img src="' + teamLogoSrc(abbr) + '" alt="" loading="lazy" onerror="this.remove()">' +
