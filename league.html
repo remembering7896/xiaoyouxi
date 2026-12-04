@@ -267,6 +267,7 @@
   .po-live-side{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
   .po-live-side.home{justify-content:flex-end;text-align:right}
   .po-live-side img{width:20px;height:20px;object-fit:contain;flex:0 0 auto}
+  .po-live-tbd{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;font-size:11px;font-weight:800;color:#8fa3b8;background:#16212e;border:1px dashed #3a4b5e}
   .po-live-side b{font-size:12px;color:#edf7ff}
   .po-live-side small{font-size:9px;color:#738c9d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .po-live-mid{text-align:center;min-width:86px}
@@ -385,6 +386,7 @@
     .po-live-side small{display:none}
     .po-live-side b{font-size:11px}
     .po-live-side img{width:18px;height:18px}
+    .po-live-tbd{width:18px;height:18px;font-size:10px}
     .po-live-mid{min-width:76px}
     .po-live-meta{order:3;flex:1 1 100%;margin-left:0;justify-content:space-between}
     .po-live-note{order:4;width:100%;font-size:10px}
@@ -3725,8 +3727,46 @@
     out.forEach((e, i)=>{ e.key = 'live' + i; });
     return out;
   }
+  // 我的系列赛已结束、但本轮其他系列赛还没打完：播报栏必须以我的球队为主体，不能拿别人的对阵顶替
+  function poUserWait(){
+    const po = S && S.playoffs;
+    if(!po || po.playinActive || po.champion) return null;
+    const uid = S.user;
+    if(LG.currentSeries(S).some(x=>x.series && !x.series.done && (x.series.hi===uid || x.series.lo===uid))) return null;
+    const all = [];
+    ['E','W'].forEach(c=>{
+      ((po[c] && po[c].rounds) || []).forEach((r, ri)=>{
+        (r.series || []).forEach(s=>{ if(s.hi===uid || s.lo===uid) all.push({s, ri, name:r.name}); });
+      });
+    });
+    if(po.finals && (po.finals.hi===uid || po.finals.lo===uid)) all.push({s:po.finals, ri:3, name:'总决赛'});
+    const done = all.filter(x=>x.s.done).sort((a,b)=>b.ri-a.ri)[0];
+    if(!done || done.s.winner !== uid) return null;
+    return {
+      series:done.s, ri:done.ri,
+      nextName: done.ri>=3 ? '总冠军' : ['分区半决赛','分区决赛','总决赛'][done.ri],
+      opp: done.s.hi===uid ? done.s.lo : done.s.hi
+    };
+  }
+  function poWaitDesk(w){
+    const uid = S.user;
+    const uw = w.series.hi===uid ? w.series.hs : w.series.ls;
+    const ow = w.series.hi===uid ? w.series.ls : w.series.hs;
+    return `<div class="po-live-desk is-wait">
+      <div class="po-live-mark"><span class="po-live-dot"></span><b>MyNBA LIVE</b><em>虚拟现场播报</em></div>
+      <div class="po-live-fixture">
+        <div class="po-live-side">${teamLogoTag(uid,'po-live-logo')}<div><b>${esc(uid)}</b><small>${esc((S.teams[uid] || {}).cn || '')}</small></div></div>
+        <div class="po-live-mid"><b>已晋级</b><small>${esc(w.nextName)} · 对手待定</small></div>
+        <div class="po-live-side home"><div><b>TBD</b><small>等待系列赛胜者</small></div><span class="po-live-tbd">?</span></div>
+      </div>
+      <div class="po-live-meta"><span class="po-live-tag">我的系列赛</span><button type="button" class="btn po-live-go" data-po-round="1">模拟本轮，确定对手</button></div>
+      <div class="po-live-note">你已 ${uw}-${ow} 淘汰 ${esc(w.opp)}，晋级${esc(w.nextName)}；另一组系列赛尚未结束，对手待定。</div>
+    </div>`;
+  }
   function poLiveDesk(cands){
     const po = S && S.playoffs;
+    const wait = poUserWait();
+    if(wait && !cands.some(x=>x.user)) return poWaitDesk(wait);
     if(!cands.length){
       const champ = po && po.champion;
       const note = champ
@@ -3818,6 +3858,8 @@
   function renderPo(){
     const po = S.playoffs;
     if(!po){ $('poBody').innerHTML = '<div style="color:#8a96aa">还没有生成季后赛对阵。</div>'; $('poWatch').disabled = true; $('poWatch').textContent = '虚拟现场播报'; $('poSimGame').disabled = true; return; }
+    // 旧存档 / 中途退出可能停在“本轮全部打完但没推进”，先自愈一轮，避免播报栏拿别人的对阵顶替我的下一轮
+    if(!po.playinActive && !po.champion && LG.advanceRoundIfDone(S)) saveGame();
     $('poStage').textContent = po.playinActive ? '附加赛' : (po.stage < 3 ? ['首轮','分区半决赛','分区决赛'][po.stage] : (po.stage===3?'总决赛':'赛季结束'));
 
     const liveCands = poLiveCandidates();
@@ -3903,6 +3945,12 @@
     h = muIsOn() ? finalsHtml + champHtml + h : h + finalsHtml + champHtml;
     $('poBody').innerHTML = poLiveDesk(liveCands) + h;
     $('poBody').onclick = e=>{
+      const rb = e.target.closest('[data-po-round]');
+      if(rb){
+        const b = $('poSimRound');
+        if(b && !b.disabled) b.click();
+        return;
+      }
       const sb = e.target.closest('[data-po-sim]');
       if(sb){
         const item = liveMap.get(sb.dataset.poSim);
@@ -3931,10 +3979,11 @@
     };
 
     const userLive = liveCands.find(x=>x.user);
+    const waitInfo = poUserWait();
     $('poWatch').disabled = !liveCands.length;
     $('poWatch').textContent = liveCands.length
-      ? (userLive ? (userLive.kind==='playin' ? '虚拟播报我的附加赛' : '虚拟播报我的比赛') : '虚拟现场播报')
-      : (po.champion || S.phase==='done' ? '季后赛已结束' : '等待下一场');
+      ? (userLive ? (userLive.kind==='playin' ? '虚拟播报我的附加赛' : '虚拟播报我的比赛') : (waitInfo ? '观看联盟焦点' : '虚拟现场播报'))
+      : (waitInfo ? '等待下一轮' : (po.champion || S.phase==='done' ? '季后赛已结束' : '等待下一场'));
     $('poSimGame').disabled = !liveCands.length || S.phase === 'done';
     const simT = liveCands.find(x=>x.user) || liveCands[0];
     $('poSimGame').title = simT
