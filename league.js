@@ -7572,6 +7572,7 @@
   var ACTIVE_SLOT_KEY = 'nba_league_active_slot_v2';
   var SAVE_COMPRESS_PREFIX = 'lz1:';
   var activeSlot = null;
+  var autoSaveSuspended = false;
   var saveError = '';
   var lastStorageError = '';
 
@@ -7689,8 +7690,18 @@
   }
   function ensureSlots() {
     var idx = loadIndex();
+    // 索引键一旦存在（哪怕是 {"slots":[]}），就表示用户已经初始化/删除过存档，
+    // 不能再把旧版单存档迁回来，否则“删除最后一个存档”会立刻复活成 legacy。
+    var indexInitialized = false;
+    var indexRaw = readRaw(SLOT_INDEX_KEY);
+    if (indexRaw) {
+      try {
+        var parsedIndex = JSON.parse(indexRaw);
+        indexInitialized = !!(parsedIndex && Array.isArray(parsedIndex.slots));
+      } catch (e) {}
+    }
     // 旧版单存档自动搬进多存档列表，原 KEY 保留作为回滚备份。
-    if (!idx.slots.length) {
+    if (!idx.slots.length && !indexInitialized) {
       var legacyRaw = readRaw(KEY);
       if (legacyRaw) {
         var legacy = null;
@@ -7727,6 +7738,7 @@
     }
     activeSlot = id;
     writeRaw(ACTIVE_SLOT_KEY, id);
+    autoSaveSuspended = false;
     return meta;
   }
   function newSlotId() {
@@ -7736,11 +7748,14 @@
     return putSlot(state, newSlotId());
   }
   function save(state, slotId) {
+    // 删掉当前存档后，自动保存必须停手：否则关闭游戏时会把内存里的进度
+    // 又写成一个新槽位（或覆盖剩下的另一个槽），看起来像“删了没效果”。
+    if (!slotId && autoSaveSuspended) return false;
     var id = slotId || activeSlot || readRaw(ACTIVE_SLOT_KEY);
     if (!id) {
       var idx = ensureSlots();
       if (idx.slots.length === 1) id = idx.slots[0].id;
-      else id = newSlotId();
+      else return false;
     }
     return !!putSlot(state, id);
   }
@@ -7762,6 +7777,7 @@
       if (!s || !s.sched || !s.teams) return null;
       activeSlot = id;
       writeRaw(ACTIVE_SLOT_KEY, id);
+      autoSaveSuspended = false;
       return migrate(s);
     } catch (e) { return null; }
   }
@@ -7778,29 +7794,36 @@
   function deleteSlot(id) {
     if (!id) return false;
     var idx = ensureSlots();
+    var wasActive = getActiveSlot() === id;
     idx.slots = idx.slots.filter(function (s) { return s.id !== id; });
     if (!writeIndex(idx)) return false;
     removeRaw(SLOT_PREFIX + id);
     if (id === 'legacy') removeRaw(KEY);
-    if (getActiveSlot() === id) {
+    // 删掉最后一个槽后清掉旧版单存档备份，避免以后索引丢失时又迁回来。
+    if (!idx.slots.length) removeRaw(KEY);
+    if (wasActive) {
       activeSlot = null;
+      autoSaveSuspended = true;
       removeRaw(ACTIVE_SLOT_KEY);
     }
     return true;
   }
   function setActiveSlot(id) {
     activeSlot = id || null;
-    if (activeSlot) writeRaw(ACTIVE_SLOT_KEY, activeSlot);
-    else removeRaw(ACTIVE_SLOT_KEY);
+    if (activeSlot) {
+      writeRaw(ACTIVE_SLOT_KEY, activeSlot);
+      autoSaveSuspended = false;
+    } else removeRaw(ACTIVE_SLOT_KEY);
   }
   function getActiveSlot() {
     if (!activeSlot) activeSlot = readRaw(ACTIVE_SLOT_KEY);
     return activeSlot;
   }
   function clearSave() {
-    var id = activeSlot || readRaw(ACTIVE_SLOT_KEY);
-    if (id) deleteSlot(id);
-    else removeRaw(KEY);
+    var idx = ensureSlots();
+    idx.slots.slice().forEach(function (s) { deleteSlot(s.id); });
+    removeRaw(KEY);
+    autoSaveSuspended = true;
   }
   function hasSave() { return listSaves().length > 0; }
 

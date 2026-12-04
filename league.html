@@ -2365,7 +2365,7 @@
   <script src="vatask.js?v=20261204-vt2"></script>
 <script src="engine.js?v=20261130-rot1"></script>
 <script src="lz-string.min.js?v=20261129-save1"></script>
-<script src="league.js?v=20261204-ext2"></script>
+<script src="league.js?v=20261204-savefix1"></script>
 <script src="bc3d.js?v=20261129-bc3d2"></script>
 <script src="front-office/office-model.js?v=20261204-ext2"></script>
 <script src="front-office/office-league-bridge.js?v=20261130-sal3"></script>
@@ -7408,8 +7408,13 @@
     const del = e.target.closest('[data-save-slot-del]');
     if(del){
       const id = del.dataset.saveSlotDel;
+      const wasActive = LG.getActiveSlot() === id;
       if(!confirm('删除这个存档槽？删除后无法恢复。')) return;
-      if(LG.deleteSlot(id)){ toast('存档槽已删除'); renderSaveSlotList(); renderStart(); }
+      if(LG.deleteSlot(id)){
+        if(wasActive) unsaved = true;
+        toast(wasActive ? '存档槽已删除 · 当前进度不再自动保存' : '存档槽已删除');
+        renderSaveSlotList(); renderStart();
+      }
       else toast('删除失败');
     }
   };
