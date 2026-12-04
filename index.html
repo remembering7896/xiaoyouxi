@@ -1776,6 +1776,11 @@
   .mu-grid button:last-child:nth-child(3n+1){grid-column:span 3;flex-direction:row;gap:8px;height:48px}
   .mu-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
   .mu-opts button{height:48px;border:none;border-radius:13px;background:rgba(255,255,255,.06);color:#cfd9e8;font-size:12px}
+  /* 广告接入自检结果 */
+  .mu-diag{display:grid;gap:3px;margin-top:10px;padding:10px 12px;border:1px solid #223047;border-radius:13px;background:rgba(255,255,255,.04);font-size:11.5px;line-height:1.6;color:#9fb0c6;word-break:break-all}
+  .mu-diag b{color:#dbe6f5;font-weight:600}
+  .mu-diag .ok{color:#7ee2a8}
+  .mu-diag .no{color:#ffb27a}
   /* 危险操作可撤销 */
   .mu-undo{display:none;position:fixed;left:12px;right:12px;bottom:calc(140px + env(safe-area-inset-bottom));z-index:76;max-width:406px;margin:0 auto;
     align-items:center;gap:10px;padding:11px 12px;border-radius:14px;background:rgba(20,28,40,.96);backdrop-filter:blur(10px);
@@ -1902,7 +1907,7 @@
 <div class="wrap">
   <div class="topbar">
     <img class="topbar-mark" id="topbarMark" alt="" aria-hidden="true" onerror="this.style.display='none'">
-    <div class="brand"><b>MyNBA</b><span>NBA 数据 · 多时代 · 82 场 <em style="font-style:normal;color:#7ee2a8;font-size:11px">v2026.11.30-mobile15</em></span></div>
+    <div class="brand"><b>MyNBA</b><span>NBA 数据 · 多时代 · 82 场 <em style="font-style:normal;color:#7ee2a8;font-size:11px">v2026.11.30-mobile16</em></span></div>
     <div class="grow"></div>
     <span class="pill" id="seasonTag">2026-27 赛季</span>
     <span class="pill" id="teamTag">—</span>
@@ -2055,7 +2060,9 @@
       <div class="mu-opts">
         <button type="button" id="muLefty">左利手布局：关</button>
         <button type="button" id="muStyle">新版竖屏 UI：开</button>
+        <button type="button" id="muAdDiag">广告接入自检</button>
       </div>
+      <div class="mu-diag" id="muAdDiagOut" hidden></div>
     </div>
   </div>
 </div>
@@ -2329,7 +2336,7 @@
 <script src="front-office/office-league-bridge.js?v=20261130-sal3"></script>
 <script src="front-office/player-photos.js?v=20261128-rz14"></script>
 <script src="front-office/era-player-photos.js?v=20261128-rz14"></script>
-<script src="front-office/office-league-ui.js?v=20261204-ad2"></script>
+<script src="front-office/office-league-ui.js?v=20261204-ad3"></script>
 <script>
 (function(){
   const D = window.GAME_DATA, E = window.NBAEngine, LG = window.NBALeague;
@@ -2622,7 +2629,7 @@
     clearTimeout(el._t); el._t = setTimeout(()=>el.classList.remove('on'), 2200);
   }
   /* 广告解锁入口：完整看完激励视频才执行 fn。
-     优先虎扑 vatask 激励视频；不可用时回退 TapTap 广告网关 / 本地 mock。 */
+     宿主优先级：虎扑 vatask → TapTap 网关 → 本地 file:// 测试放行。 */
   function adUnlock(key, label, fn){
     if (typeof VATASK !== 'undefined' && VATASK.isAvailable()){
       VATASK.rewardVideo(fn, function(msg){ toast(msg || '广告未完成，请完整观看后再领取'); });
@@ -2632,8 +2639,48 @@
       toast('广告组件未加载，请更新游戏后重试');
       return;
     }
-    AD_GATE.unlock(key, label, fn);
+    /* file:// 本地调试：明确告知是测试放行，避免误以为广告失效 */
+    if (typeof AD_GATE.isMock === 'function' && AD_GATE.isMock()){
+      toast('本地测试：已跳过广告（广告仅在虎扑 App 内展示）');
+      fn();
+      return;
+    }
+    if (AD_GATE.hasTap){
+      AD_GATE.unlock(key, label, fn);
+      return;
+    }
+    toast('未检测到广告组件：请在虎扑 App 内打开（更多 → 广告接入自检）');
   }
+  /* 广告环境自检：把宿主注入情况摊开，便于判断“点按钮没广告”是环境还是代码问题 */
+  function adDiag(){
+    const c = window.ColorboxAI;
+    const v = c && c.vatask;
+    const cfg = window.__COLORBOX_AI_CONFIG__ || {};
+    const gate = (typeof AD_GATE !== 'undefined') ? AD_GATE : null;
+    const hasTap = !!(gate && gate.hasTap);
+    const mock = !!(gate && typeof gate.isMock === 'function' && gate.isMock());
+    let mode, modeCls;
+    if (typeof VATASK !== 'undefined' && VATASK.isAvailable()){ mode = '虎扑激励视频（点击按钮会拉起广告）'; modeCls = 'ok'; }
+    else if (hasTap){ mode = 'TapTap 激励视频'; modeCls = 'ok'; }
+    else if (mock){ mode = '本地测试放行（不展示广告，直接发放）'; modeCls = 'no'; }
+    else { mode = '无广告组件（会拦下按钮并提示，不放行）'; modeCls = 'no'; }
+    const row = (k, ok, extra) => `<div><b>${k}</b>：<span class="${ok?'ok':'no'}">${ok?'有':'无'}</span>${extra||''}</div>`;
+    const out = $('muAdDiagOut');
+    if (out){
+      out.hidden = false;
+      out.innerHTML =
+        `<div><b>当前模式</b>：<span class="${modeCls}">${mode}</span></div>` +
+        row('ColorboxAI', !!c) +
+        row('ColorboxAI.vatask', !!v) +
+        row('completeRewardVideo', !!(v && typeof v.completeRewardVideo === 'function')) +
+        row('getActivityTaskState', !!(v && typeof v.getActivityTaskState === 'function')) +
+        row('活动ID ActivityId', !!cfg.ActivityId, cfg.ActivityId ? '（' + String(cfg.ActivityId).slice(0,12) + '）' : '') +
+        row('TapTap tap 对象', hasTap) +
+        `<div><b>页面协议</b>：${(location.protocol||'').replace(':','')} · <b>VATASK版本</b>：${(window.VATASK&&VATASK.version)||'-'}</div>`;
+    }
+    try { console.log('[AD_DIAG]', { mode: mode, ColorboxAI: !!c, vatask: !!v, activityId: cfg.ActivityId || '', hasTap: hasTap, mock: mock }); } catch(e){}
+  }
+  window.adDiag = adDiag;
   function hideToast(){
     const el = $('toast');
     if(!el) return;
@@ -7258,6 +7305,8 @@
     if(lefty) lefty.onclick = ()=>muSetLefty(!document.body.classList.contains('mu-lefty'));
     const style = $('muStyle');
     if(style) style.onclick = ()=>muSetOn(!muIsOn());
+    const adDiagBtn = $('muAdDiag');
+    if(adDiagBtn) adDiagBtn.onclick = ()=>adDiag();
     const muSave = $('muSave');
     if(muSave) muSave.onclick = ()=>{ muOpenMore(false); const b = $('btnSave'); if(b && !b.disabled) b.click(); else toast('当前无法保存'); };
     const muQuit = $('muQuit');

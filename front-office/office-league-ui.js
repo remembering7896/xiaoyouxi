@@ -2202,12 +2202,18 @@
       return;
     }
     var gate = root.AD_GATE;
-    if (gate && typeof gate.unlock === 'function') {
+    /* file:// 本地调试：明确告知是测试放行 */
+    if (gate && typeof gate.isMock === 'function' && gate.isMock()) {
+      fn();
+      after('本地测试：已跳过广告（广告仅在虎扑 App 内展示）');
+      return;
+    }
+    if (gate && gate.hasTap && typeof gate.unlock === 'function') {
       gate.unlock(key, label, fn);
       return;
     }
     if (root.console && console.warn) console.warn('[AD_GATE] missing, blocked:', key);
-    after('广告组件未加载，请更新游戏后重试');
+    after('未检测到广告组件：请在虎扑 App 内打开');
   }
 
   function after(msg) {
