@@ -2,12 +2,16 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>NBA 联盟模式 · 数据</title>
 <link rel="stylesheet" href="style.css?v=20261128-rz14">
 <link rel="stylesheet" href="front-office/office-league.css?v=20261129-fa3">
 <style>
-  .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:12px 0 14px;
+  /* 全屏容器顶部安全区：单一来源，避免与系统 safe-area 重复叠加
+     --cbs-top  ：状态栏/刘海/容器顶栏的总高度（桌面为 0）
+     --cbs-right：右上角容器工具预留宽度（仅容器内生效） */
+  :root{--cbs-top:env(safe-area-inset-top,0px);--cbs-right:env(safe-area-inset-right,0px);--cbs-tool-w:44px}
+  .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:calc(12px + var(--cbs-top)) 0 14px;
           background:linear-gradient(180deg,rgba(10,13,19,.96),rgba(10,13,19,.72));backdrop-filter:blur(6px);border-bottom:1px solid var(--line);margin-bottom:18px}
   .topbar .brand{font-size:19px;font-weight:900;letter-spacing:.4px;font-style:italic}
   .topbar .brand b{color:#e21d35}
@@ -52,7 +56,7 @@
   .start-veil{position:absolute;inset:0;background:
     linear-gradient(90deg,rgba(2,9,14,.97) 0%,rgba(2,9,14,.88) 26%,rgba(2,9,14,.54) 56%,rgba(2,9,14,.12) 78%,rgba(2,9,14,.5) 100%),
     linear-gradient(0deg,rgba(2,9,14,.96) 0%,rgba(2,9,14,.1) 52%,rgba(2,9,14,.55) 100%)}
-  .start-shell{position:relative;z-index:2;width:min(1280px,100%);min-height:100vh;min-height:100dvh;margin:0 auto;padding:clamp(22px,4vw,54px) clamp(20px,5vw,64px) clamp(18px,3vw,32px);display:flex;flex-direction:column}
+  .start-shell{position:relative;z-index:2;width:min(1280px,100%);min-height:100vh;min-height:100dvh;margin:0 auto;padding:calc(clamp(22px,4vw,54px) + var(--cbs-top)) calc(clamp(20px,5vw,64px) + var(--cbs-right)) clamp(18px,3vw,32px) clamp(20px,5vw,64px);display:flex;flex-direction:column}
   .start-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
   .start-mark{display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:.2em;color:#dcefeb;font-weight:700}
   .start-mark i{width:7px;height:7px;border-radius:50%;background:#70e2d4;box-shadow:0 0 14px rgba(112,226,212,.8)}
@@ -408,7 +412,7 @@
   .po-mvp-note b{color:#ffd166}
 
   /* 比赛浮层：虚拟现场播报 */
-  .ov{position:fixed;inset:0;z-index:60;background:#05080d;display:block;padding:12px 16px;overflow:hidden}
+  .ov{position:fixed;inset:0;z-index:60;background:#05080d;display:block;padding:calc(12px + var(--cbs-top)) calc(16px + var(--cbs-right)) 12px 16px;overflow:hidden}
   .ov.hidden{display:none}
   .bc-arena{position:relative;width:min(1500px,100%);height:100%;margin:0 auto;display:grid;grid-template-rows:40px 80px minmax(0,1fr) 168px;gap:9px;overflow:hidden}
   .bc-crowd{position:absolute;inset:0;pointer-events:none;opacity:.7;
@@ -1095,7 +1099,7 @@
   @media (max-width:720px){
     html,body{max-width:100%;overflow-x:hidden}
     .wrap{max-width:100%;padding:12px 12px 30px}
-    .topbar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:stretch;gap:6px;padding:9px 0 10px;margin-bottom:12px}
+    .topbar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:stretch;gap:6px;padding:calc(9px + var(--cbs-top)) var(--cbs-right) 10px 0;margin-bottom:12px}
     .topbar .brand{grid-column:1/5;display:flex;align-items:baseline;min-width:0;font-size:17px;width:100%}
     .topbar .brand span{font-size:9.5px;margin-left:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .topbar .grow{display:none}
@@ -1107,7 +1111,7 @@
     .topbar .tbtn{grid-column:span 2;display:flex;align-items:center;justify-content:center;width:100%;min-width:0;text-align:center;font-size:10.5px;padding:6px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin:0 0 12px;background:#1b2431;border:1px solid #222a36;overflow:hidden}
     .nav button{width:100%;min-width:0;font-size:10px;padding:8px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#0b0e13}
-    .start-shell{padding:16px 16px 14px}
+    .start-shell{padding:calc(16px + var(--cbs-top)) calc(16px + var(--cbs-right)) 14px 16px}
     .start-head{gap:12px}
     .start-mark{font-size:9px;letter-spacing:.16em}
     .start-mark span{font-size:8px}
@@ -1674,7 +1678,7 @@
   body.mu-mobile .view{padding-top:10px}
   body.mu-mobile.mu-frame .wrap{box-shadow:0 0 0 1px rgba(255,255,255,.05),0 40px 90px rgba(0,0,0,.6);border-radius:26px;overflow:hidden}
   /* 顶部只读条 */
-  body.mu-mobile .topbar{position:sticky;top:0;z-index:46;padding:8px 12px;gap:7px;border-bottom:none;
+  body.mu-mobile .topbar{position:sticky;top:0;z-index:46;padding:calc(8px + var(--cbs-top)) calc(12px + var(--cbs-right)) 8px 12px;gap:7px;border-bottom:none;
     background:linear-gradient(180deg,rgba(9,13,20,.97),rgba(9,13,20,.88));backdrop-filter:blur(18px);
     box-shadow:0 12px 32px rgba(0,0,0,.5)}
   body.mu-mobile .topbar .brand b{font-size:14px;letter-spacing:.4px}
@@ -1688,7 +1692,7 @@
   body.mu-mobile .topbar .pill{font-size:10.5px;padding:5px 9px;border:none;background:rgba(255,255,255,.05)}
   /* 只读数字卡：资金 / 薪资 / 帽位 */
   .mu-status{display:none}
-  body.mu-mobile .mu-status{display:grid;grid-template-columns:1.2fr 1.2fr .8fr;gap:8px;padding:8px 12px 2px;position:sticky;top:52px;z-index:45;
+  body.mu-mobile .mu-status{display:grid;grid-template-columns:1.2fr 1.2fr .8fr;gap:8px;padding:8px 12px 2px;position:sticky;top:calc(52px + var(--cbs-top));z-index:45;
     background:linear-gradient(180deg,rgba(9,13,20,.97),rgba(9,13,20,.72) 70%,transparent)}
   body.mu-mobile .mu-status>div{background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.015));border:none;border-radius:14px;
     padding:8px 10px 9px;box-shadow:0 8px 20px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.05)}
@@ -1836,6 +1840,23 @@
   /* 更多抽屉里的系统操作 */
   .mu-grid button.wide{grid-column:span 3;flex-direction:row;gap:8px;height:48px;font-size:13px}
 </style>
+<script>
+/* 全屏容器安全区：容器若下发了安全距离就用容器值，未下发则沿用 CSS 的 env()，
+   只覆盖已有值，不叠加，避免顶部出现双层留白 */
+(function(){
+  try{
+    var cfg = window.__COLORBOX_AI_CONFIG__;
+    if(!cfg) return;                                  /* 普通浏览器：交给 CSS env() */
+    var sa = cfg.safeArea || cfg.safeInsets || {};
+    var top = Number(cfg.safeTop || cfg.safeAreaTop || cfg.statusBarHeight || cfg.topInset || sa.top || 0);
+    var right = Number(cfg.safeRight || cfg.safeAreaRight || cfg.rightInset || sa.right || 0);
+    var root = document.documentElement;
+    if(top > 0) root.style.setProperty('--cbs-top', top + 'px');
+    if(right > 0) root.style.setProperty('--cbs-right', right + 'px');
+    else root.style.setProperty('--cbs-right', 'max(env(safe-area-inset-right, 0px), var(--cbs-tool-w))');
+  }catch(e){}
+})();
+</script>
 </head>
 <body>
 <section id="vStart" class="view start-view">
@@ -1907,7 +1928,7 @@
 <div class="wrap">
   <div class="topbar">
     <img class="topbar-mark" id="topbarMark" alt="" aria-hidden="true" onerror="this.style.display='none'">
-    <div class="brand"><b>MyNBA</b><span>NBA 数据 · 多时代 · 82 场 <em style="font-style:normal;color:#7ee2a8;font-size:11px">v2026.11.30-mobile16</em></span></div>
+    <div class="brand"><b>MyNBA</b><span>NBA 数据 · 多时代 · 82 场 <em style="font-style:normal;color:#7ee2a8;font-size:11px">v2026.11.30-mobile17</em></span></div>
     <div class="grow"></div>
     <span class="pill" id="seasonTag">2026-27 赛季</span>
     <span class="pill" id="teamTag">—</span>
