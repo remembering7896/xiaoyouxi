@@ -92,7 +92,7 @@ if(styleMatch){
 }
 let appCode=null;
 html=html.replace(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi,(m,code)=>{
-  if(!appCode&&code.length>50000){appCode=code;return '<script src="app.js?v=20261204-zh8" defer></script>'}
+  if(!appCode&&code.length>50000){appCode=code;return '<script src="app.js?v=20261204-zh9" defer></script>'}
   return m;
 });
 if(!appCode)throw new Error('inline app script not found');

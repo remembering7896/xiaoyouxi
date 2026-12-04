@@ -1977,14 +1977,35 @@
     const order = ['hi','hi','lo','lo','hi','lo','hi'];
     return s[order[Math.min((s.hs || 0) + (s.ls || 0), 6)]];
   }
+  // 系列赛胜场优先按逐场比分重算。旧存档可能只更新了展示字段，
+  // 或者 s.hs/s.ls 被旧版主客场计分写反；淘汰边缘不能依赖这些字段。
+  function poSeriesWins(s){
+    let hs = Number(s && s.hs) || 0;
+    let ls = Number(s && s.ls) || 0;
+    if(s && Array.isArray(s.games) && s.games.length){
+      let ah = 0, al = 0, valid = 0;
+      s.games.forEach(g=>{
+        if(!g || !g.h || !g.a) return;
+        const sh = Number(g.hs), sa = Number(g.as);
+        if(!isFinite(sh) || !isFinite(sa) || sh === sa) return;
+        valid++;
+        const winner = sh > sa ? g.h : g.a;
+        if(winner === s.hi) ah++;
+        else if(winner === s.lo) al++;
+      });
+      if(valid) return { hs:ah, ls:al };
+    }
+    return { hs:hs, ls:ls };
+  }
   // 季后赛关键节点：赛点 / 淘汰边缘 / 抢七。只对“我的球队”生效，避免全联盟提示刷屏。
   function poSeriesAlert(s, name){
     if(!s || s.done || !S) return null;
     const uid = S.user;
     if(s.hi !== uid && s.lo !== uid) return null;
+    const score = poSeriesWins(s);
     const userHi = s.hi === uid;
-    const uw = userHi ? s.hs : s.ls;
-    const ow = userHi ? s.ls : s.hs;
+    const uw = userHi ? score.hs : score.ls;
+    const ow = userHi ? score.ls : score.hs;
     const next = uw + ow + 1;
     const prefix = name ? name + '：' : '';
     if(uw === 3 && ow === 3){
@@ -2055,7 +2076,7 @@
   // 只拦截“下一场输球就结束赛季”的节点；赛点领先不拦，避免无意义打断。
   function poEliminationRisk(){
     const po = S && S.playoffs;
-    if(!po || S.phase === 'done') return null;
+    if(!po) return null;
     if(po.playinActive){
       const a = poPlayinAlert();
       return a && a.level === 'danger' ? a : null;
@@ -2063,12 +2084,13 @@
     const entry = poUserSeriesEntry();
     if(!entry) return null;
     const s = entry.series;
+    const score = poSeriesWins(s);
     const userHi = s.hi === S.user;
-    const ow = userHi ? s.ls : s.hs;
-    if(ow !== 3) return null;
+    const ow = userHi ? score.ls : score.hs;
+    if(ow < 3) return null;
     return poSeriesAlert(s, entry.name) || {
-      level:'danger', title:'淘汰边缘 · G' + (s.hs + s.ls + 1),
-      text:(entry.name || '季后赛') + '：系列赛 ' + s.hs + '-' + s.ls + '，下一场再输就结束赛季。'
+      level:'danger', title:'淘汰边缘 · G' + (score.hs + score.ls + 1),
+      text:(entry.name || '季后赛') + '：系列赛 ' + score.hs + '-' + score.ls + '，下一场再输就结束赛季。'
     };
   }
   // 统一淘汰边缘确认框：所有自动模拟入口都走这里，避免只保护某一个按钮。
