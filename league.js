@@ -8036,6 +8036,15 @@
       fa.stageLabel = fa.done ? '已结束' : (FA_PHASE_CN[fa.stage] || FA_PHASE_CN.offers);
     }
     s.basePlayers = s.basePlayers && s.basePlayers.length ? s.basePlayers : (ORIGINAL ? ORIGINAL.slice() : null);
+    // 旧存档会保留建库时的位置编码；现役名单位置修正后，读档时按最新原始名单刷新，
+    // 否则旧存档仍会显示勒布朗 = 控卫等过期位置。历史时代保留各自名单的位置，不做覆盖。
+    if (s.era === 'modern2026' && ORIGINAL) {
+      var freshPos = {};
+      ORIGINAL.forEach(function (p) { if (p && p.n) freshPos[p.n] = p.p; });
+      (s.basePlayers || []).forEach(function (p) {
+        if (p && freshPos[p.n] && p.p !== freshPos[p.n]) p.p = freshPos[p.n];
+      });
+    }
     s.archive = !!s.archive;
     s.archiveInfo = s.archiveInfo || null;
     if (!s.assignments) buildAssignments(s);

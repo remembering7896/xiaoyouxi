@@ -98,7 +98,7 @@ html=html.replace(/return 'assets\/teams\/' \+ encodeURIComponent\(abbr\) \+ '\.
   "return (window.TEAM_LOGOS && window.TEAM_LOGOS[abbr]) || ('assets/teams/' + encodeURIComponent(abbr) + '.svg');");
 
 const uriTags=chunkFiles.map(f=>`<script src="${f}"></script>`).join('\n');
-html=html.replace(/<script src="data\.js"><\/script>/,`${uriTags}\n<script src="data.js"></script>`);
+html=html.replace(/<script src="data\.js(?:\?[^"]*)?"><\/script>/,`${uriTags}\n<script src="data.js"></script>`);
 const headTags=headChunks.map((_,i)=>`<script src="photos/head-${i+1}.js"></script>`).join('\n');
 html=html.replace(/<script src="front-office\/player-photos\.js[^"]*"><\/script>/,
   `<script src="front-office/player-photos.js"></script>\n${headTags}`);
