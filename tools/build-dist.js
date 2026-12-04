@@ -29,9 +29,11 @@ rmrf(DIST);mkdir(DIST);mkdir(PACK);
 const keep=['style.css','data.js','data/salary-data.js','player-potential.js','roster_2k27.js','draft-classes.js',
  'front-office/office-league.css','front-office/era-rosters.js','front-office/player-ages.js',
  'badges.js','ad-gate.js','vatask.js','engine.js','lz-string.min.js','league.js','bc3d.js',
- 'front-office/office-model.js','front-office/office-league-bridge.js','front-office/office-league-ui.js'];
+ 'front-office/office-model.js','front-office/office-league-bridge.js','front-office/office-league-ui.js',
+ 'manifest.webmanifest'];
 keep.forEach(copy);
-['assets/audio/ui-click.wav','assets/audio/nobodys-holding-us-down.m4a','assets/audio/neon-skyline.m4a'].forEach(copy);
+['assets/audio/ui-click.wav','assets/audio/nobodys-holding-us-down.m4a','assets/audio/neon-skyline.m4a',
+ 'assets/icon/app-icon-32.png','assets/icon/app-icon-180.png','assets/icon/app-icon-192.png','assets/icon/app-icon-512.png'].forEach(copy);
 
 // 2. 读映射
 const PLAYER_PHOTOS=loadGlobals('front-office/player-photos.js').PLAYER_PHOTOS;
@@ -111,16 +113,18 @@ html=html.replace(/<script src="front-office\/office-league-ui\.js[^"]*"><\/scri
 const SPLASH_CSS=`
 #boot-splash{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(circle at 50% 38%,#0d201d 0,#050b0a 72%);color:#e9f7f2;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;transition:opacity .4s ease}
 #boot-splash.boot-hide{opacity:0;pointer-events:none}
-#boot-splash .bs-logo{font-size:42px;font-weight:800;letter-spacing:2px;color:#fff;text-shadow:0 8px 34px rgba(0,229,184,.28)}
-#boot-splash .bs-sub{font-size:12.5px;letter-spacing:6px;color:#6fe3c6;margin-top:-4px}
+#boot-splash .bs-icon img{display:block;width:76px;height:76px;border-radius:20px;box-shadow:0 14px 38px rgba(0,0,0,.45),0 0 0 1px rgba(232,199,122,.22)}
+#boot-splash .bs-logo{font-size:clamp(26px,8vw,42px);font-weight:800;letter-spacing:.04em;color:#fff;text-align:center;padding:0 20px;text-shadow:0 8px 34px rgba(0,229,184,.28)}
+#boot-splash .bs-sub{font-size:12.5px;letter-spacing:4px;color:#6fe3c6;margin-top:-2px;text-align:center}
 #boot-splash .bs-bar{width:180px;height:3px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:12px}
 #boot-splash .bs-bar i{display:block;width:38%;height:100%;border-radius:3px;background:linear-gradient(90deg,#00e5b8,#7cf7d9);animation:bsRun 1.1s ease-in-out infinite}
 #boot-splash .bs-tip{font-size:11.5px;color:#7f9c95;letter-spacing:1px}
 @keyframes bsRun{0%{transform:translateX(-130%)}100%{transform:translateX(340%)}}
 `;
 const SPLASH_HTML=`<div id="boot-splash" role="status" aria-live="polite">
-  <div class="bs-logo">MyNBA</div>
-  <div class="bs-sub">美职篮经理</div>
+  <div class="bs-icon"><img src="assets/icon/app-icon-192.png" alt=""></div>
+  <div class="bs-logo">我的篮球经理王朝</div>
+  <div class="bs-sub">MY BASKETBALL DYNASTY</div>
   <div class="bs-bar"><i></i></div>
   <div class="bs-tip">正在加载球队与球员数据…</div>
 </div>`;
