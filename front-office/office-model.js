@@ -588,17 +588,59 @@
     return round1(base * Math.exp(-0.075 * Math.max(0, (num || 1) - 1)));
   }
 
+  // 保护只在预估顺位落入保护范围时才真正折价；强队签大概率已经走出保护。
+  var PICK_PROTECTION_LIMIT = { lottery: 14, top2: 2, top4: 4, top6: 6, top10: 10, top14: 14, top20: 20 };
+  var PICK_PROTECTION_FACTOR = {
+    lottery: 0.52, top2: 0.60, top4: 0.58, top6: 0.56,
+    top10: 0.54, top14: 0.52, top20: 0.48
+  };
+
+  function pickProtectionFactor(protection, slot) {
+    if (!protection || protection === 'none') return 1;
+    var limit = PICK_PROTECTION_LIMIT[protection];
+    if (!limit) return 0.82;
+    if (slot > limit) return 1;
+    return PICK_PROTECTION_FACTOR[protection] || 0.82;
+  }
+
+  function currentDraftYear(state) {
+    if (state.draftYear) return state.draftYear;
+    return (state.startYear || 2026) + (state.season || 1);
+  }
+
+  /* 用原球队当前胜率预估选秀顺位：战绩越差，顺位越靠前。
+   * 未来选秀权没有真实顺位时，这是比“所有首轮都按 15 顺位”更合理的估值。
+   * 次轮签映射到 31~60 顺位。 */
+  function projectedPickSlot(state, asset) {
+    if (asset.num) return Math.max(1, Math.min(60, Math.round(asset.num)));
+    var orig = asset.orig || asset.team;
+    var team = orig ? teamOf(state, orig) : null;
+    var games = team ? (team.wins || 0) + (team.losses || 0) : 0;
+    var winPct = games > 0 ? (team.wins || 0) / games : 0.5;
+    if (Number(asset.round) === 2) return Math.max(31, Math.min(60, 31 + Math.round(winPct * 29)));
+    return Math.max(1, Math.min(30, 1 + Math.round(winPct * 29)));
+  }
+
+  function pickAssetValue(state, asset) {
+    if (!asset) return 0;
+    var round = Number(asset.round) === 2 ? 2 : 1;
+    var slot = projectedPickSlot(state, asset);
+    var value = pickValue(round, slot);
+    var yearsOut = Math.max(0, (asset.year || currentDraftYear(state)) - currentDraftYear(state));
+    value *= Math.pow(0.9, yearsOut);
+    var protection = asset.protection || (asset.chain && asset.chain[0] && asset.chain[0].protection) || 'none';
+    value *= pickProtectionFactor(protection, slot);
+    if (asset.chain && asset.chain.length > 1) value *= 0.9;
+    return round1(Math.max(0.1, value));
+  }
+
   function assetValue(state, asset) {
     if (!asset) return 0;
     if (typeof asset === 'string') {
       var p = playerByName(state, asset);
       return p ? tradeValue(p, state) : 0;
     }
-    if (asset.type === 'pick') {
-      // 选秀权没有确定顺位时按首轮中段 / 次轮中段估算，避免默认 1 号签把价值抬到离谱。
-      var num = asset.num || (asset.round === 2 ? 45 : 15);
-      return pickValue(asset.round || 1, num);
-    }
+    if (asset.type === 'pick') return pickAssetValue(state, asset);
     return 0;
   }
 
@@ -1823,6 +1865,8 @@
     fairSalary: fairSalary,
     tradeValue: tradeValue,
     pickValue: pickValue,
+    pickAssetValue: pickAssetValue,
+    projectedPickSlot: projectedPickSlot,
     packageValue: packageValue,
     packageSalary: packageSalary,
     tradeDecision: tradeDecision,

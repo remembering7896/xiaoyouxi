@@ -99,6 +99,8 @@
       seed: S.seed || 20261128,
       season: S.season || 1,
       day: S.day || 0,
+      startYear: S.startYear || (S.eraInfo && S.eraInfo.startYear) || 2026,
+      draftYear: (S.startYear || (S.eraInfo && S.eraInfo.startYear) || 2026) + (S.season || 1),
       userTeam: user,
       era: S.era || 'modern2026',
       constants: Object.assign({}, FO.CBA),

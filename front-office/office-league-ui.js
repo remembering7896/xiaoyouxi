@@ -1458,9 +1458,14 @@
     return (keys || []).map(function (key) {
       var p = all.filter(function (x) { return pickKey(x) === key; })[0];
       if (!p) return null;
-      return { type: 'pick', year: p.year, round: p.round, orig: p.orig, key: key, num: p.num };
+      return {
+        type: 'pick', year: p.year, round: p.round, orig: p.orig,
+        protection: p.protection, chain: p.chain, key: key, num: p.num
+      };
     }).filter(Boolean);
   }
+
+  var PICK_PROT_CN = { lottery: '乐透保护', top2: '前2保护', top4: '前4保护', top6: '前6保护', top10: '前10保护', top14: '前14保护', top20: '前20保护' };
 
   function pickStrip(abbr, label, side) {
     var all = (fo && fo.picks) || (ctx.S && ctx.S.picks) || [];
@@ -1468,14 +1473,24 @@
       .sort(function (a, b) { return a.year - b.year || a.round - b.round; })
       .slice(0, 8);
     var selected = side === 'give' ? ui.givePicks : ui.getPicks;
+    var selectedValue = selected.reduce(function (sum, key) {
+      var p = all.filter(function (x) { return pickKey(x) === key; })[0];
+      if (!p) return sum;
+      var asset = { type: 'pick', year: p.year, round: p.round, orig: p.orig, protection: p.protection, chain: p.chain, num: p.num };
+      return sum + (FO.pickAssetValue ? FO.pickAssetValue(fo, asset) : 0);
+    }, 0);
     var html = picks.length ? picks.map(function (p) {
       var key = pickKey(p);
       var on = selected.indexOf(key) >= 0;
-      var title = (p.year || '—') + ' ' + (p.round === 1 ? '首轮' : '次轮') + (p.orig ? ' · ' + p.orig : '');
+      var asset = { type: 'pick', year: p.year, round: p.round, orig: p.orig, protection: p.protection, chain: p.chain, num: p.num };
+      var slot = FO.projectedPickSlot ? FO.projectedPickSlot(fo, asset) : (Number(p.round) === 2 ? 45 : 15);
+      var value = FO.pickAssetValue ? FO.pickAssetValue(fo, asset) : 0;
+      var prot = p.protection && p.protection !== 'none' ? ' · ' + (PICK_PROT_CN[p.protection] || '保护') : '';
+      var title = (p.year || '—') + ' ' + (Number(p.round) === 1 ? '首轮' : '次轮') + (p.orig ? ' · ' + p.orig : '') + prot + ' · 预计 ' + slot + ' 顺位 · 估值 ' + value.toFixed(1);
       return '<button type="button" class="fo27-pick' + (on ? ' on' : '') + '" data-fo27-pick="' + esc(key) + '" data-fo27-pick-side="' + side + '" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + esc(title) + '">' +
         '<span>' + (p.year || '—') + '</span><b>R' + (p.round || '?') + '</b><small>' + esc(p.orig || '') + '</small><i>' + (on ? '✓' : '+') + '</i></button>';
     }).join('') : '<span class="fo27-pick empty">暂无登记</span>';
-    return '<div class="fo27-pick-strip"><span class="fo27-pick-label">' + esc(label) + '<em>已选 ' + selected.length + '</em></span>' + html + '</div>';
+    return '<div class="fo27-pick-strip"><span class="fo27-pick-label">' + esc(label) + '<em>已选 ' + selected.length + (selected.length ? ' · 估值 ' + selectedValue.toFixed(1) : '') + '</em></span>' + html + '</div>';
   }
 
   function checkRow(p, side) {
